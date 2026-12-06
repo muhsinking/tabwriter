@@ -1484,6 +1484,7 @@ function queueSave() {
   if (!ready) return;
   clearTimeout(saveTimer);
   if (toText() === savedText) return;
+  warnDemo();
   setStatus('Saving…');
   saveTimer = setTimeout(saveNow, SAVE_MS);
 }
@@ -4854,6 +4855,10 @@ const typedIt = () => doomed !== null && $('confirm-name').value.trim().normaliz
 
 function askDelete() {
   if (!ready || confirmBox.open) return;
+  if (isDemo(current)) {
+    toast('This song comes with the page, so it cannot be deleted.');
+    return;
+  }
   doomed = current;
   $('confirm-shown').textContent = doomed;
   $('confirm-what').textContent = files.kind === 'server'
@@ -4971,81 +4976,57 @@ for (const [id, shortcut] of [['undo', 'Ctrl Z'], ['redo', 'Shift Ctrl Z'], ['do
 }
 
 // The hosted page comes with one song, the file in ./demo, so that a first
-// visit shows a finished tab and not an empty one. It is put into a browser's
-// storage once and opened then. While the copy there is still as it was
-// given, it follows the published file: a newer one takes its place. Changed,
-// renamed or deleted there, it is left alone and not brought back.
+// visit shows a finished tab and not an empty one. The song is the page's
+// own: every time the page opens, the published file is read again and takes
+// the place of the copy in this browser. So it is always in the list and
+// always as published, whatever was done to it here, and it cannot be
+// deleted. Renamed, the copy is the visitor's to keep, and the song is back
+// beside it at the next visit.
 const DEMO = { name: 'Her Garden - Sour Widows', tempo: 137 };
-const DEMO_KEY = 'tabwriter.demo';   // what this browser was given: { name, mark }
-// The song as it was published before browsers kept a mark of what they were
-// given, to know an untouched copy from then.
-const DEMO_BEFORE = ['oench90vig', 'jdco7jbk1g', '2420oaae2yy'];
+const DEMO_KEY = 'tabwriter.demo';   // set once this browser has been shown the song
+const DEMO_WAIT = 4000;              // ms to wait for the file before opening with the copy already here
 
-// A short mark of a text, for telling whether two are the same without keeping both.
-function markOf(text) {
-  let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text.charCodeAt(i);
-    a = Math.imul(a ^ ch, 2654435761);
-    b = Math.imul(b ^ ch, 1597334677);
-  }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
-}
+let hosted = false;   // the page is on the web, with no server of its own behind it
+const isDemo = name => hosted && files === browserFiles && name === DEMO.name;
 
-const demoFile = () => fetch('demo/' + q(DEMO.name) + '.txt').then(res => (res.ok ? res.text() : null));
-
-function demoGiven() {
-  const kept = localStorage.getItem(DEMO_KEY);
-  if (!kept) return null;
+// Gives the tab's name on a browser's first visit, for opening it then.
+async function loadDemo() {
+  const giveUp = new AbortController();
+  const timer = setTimeout(() => giveUp.abort(), DEMO_WAIT);
   try {
-    const given = JSON.parse(kept);
-    if (given && typeof given.name === 'string') return given;
-  } catch (err) { /* from before marks were kept: the name alone */ }
-  return { name: kept, mark: '' };
-}
-
-// Gives the tab's name when it has just been added.
-async function addDemo() {
-  try {
-    if (demoGiven()) return '';
-    const text = await demoFile();
-    if (text === null) return '';
-    localStorage.setItem(DEMO_KEY, JSON.stringify({ name: DEMO.name, mark: markOf(text) }));
-    await browserFiles.write(DEMO.name, text, { create: true });   // refused when a tab of that name is already here
+    // 'no-cache' asks the server every time, so a reload shows a newly published file at once.
+    const res = await fetch('demo/' + q(DEMO.name) + '.txt', { cache: 'no-cache', signal: giveUp.signal });
+    if (!res.ok) return '';
+    // Read the way an uploaded file is, so a copy made with Download .txt can be published as it is.
+    const text = fromExport((await res.text()).replace(/\r\n?/g, '\n'));
+    const here = await browserFiles.read(DEMO.name).catch(() => null);
+    if (here !== text) await browserFiles.write(DEMO.name, text);
     prefs.play[DEMO.name] = { tempo: DEMO.tempo, ...(prefs.play[DEMO.name] || {}) };
     savePrefs();
+    if (localStorage.getItem(DEMO_KEY)) return '';
+    localStorage.setItem(DEMO_KEY, JSON.stringify({ name: DEMO.name }));
     return DEMO.name;
   } catch (err) {
-    return '';   // not reachable, or already here: the page opens as it would without it
+    return '';   // not reachable: the page opens with what this browser has
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-// Once the page is open: the published song takes the place of the copy here,
-// if that copy is still as it was given. Nothing is fetched otherwise.
-async function refreshDemo() {
-  try {
-    const given = demoGiven();
-    if (!given || given.name !== DEMO.name) return;
-    const untouched = text => (given.mark ? markOf(text) === given.mark : DEMO_BEFORE.includes(markOf(text)));
-    if (!untouched(await browserFiles.read(DEMO.name))) return;
-    const text = await demoFile();
-    if (text === null || markOf(text) === given.mark) return;
-    const here = await browserFiles.read(DEMO.name);   // read again: the page has been in use meanwhile
-    if (!untouched(here)) return;
-    if (current === DEMO.name && toText() !== savedText) return;   // being changed right now
-    if (here !== text) await browserFiles.write(DEMO.name, text);
-    localStorage.setItem(DEMO_KEY, JSON.stringify({ name: DEMO.name, mark: markOf(text) }));
-    refresh();   // shows it, when it is the tab that is open
-  } catch (err) { /* gone from here, or not reachable: it stays as it is */ }
+// Changes made to the song here last until the next visit. That is said
+// once, at the first one.
+let demoWarned = false;
+function warnDemo() {
+  if (demoWarned || !isDemo(current)) return;
+  demoWarned = true;
+  toast('This song comes with the page and goes back to the published copy when the page reloads. Rename it to keep your changes.', { ms: 9000 });
 }
 
 async function start() {
   loadPrefs();
   // The server that keeps tab files only ever runs on this computer. A copy of
   // the page hosted on the web has none behind it, so it does not go looking.
-  const hosted = /^https?:$/.test(location.protocol) && !['localhost', '127.0.0.1'].includes(location.hostname);
+  hosted = /^https?:$/.test(location.protocol) && !['localhost', '127.0.0.1'].includes(location.hostname);
   if (location.protocol !== 'file:' && !hosted) {
     try {
       await serverFiles.list();
@@ -5057,7 +5038,7 @@ async function start() {
     adoptOldTab();
     if (hosted) {
       $('notice').textContent = 'Tabs are kept in this browser only. Use Download .txt to save a copy, and Upload to bring one in.';
-      demo = await addDemo();
+      demo = await loadDemo();
     }
     $('notice').hidden = false;
   }
@@ -5069,7 +5050,6 @@ async function start() {
   let asked = '';
   try { asked = decodeURIComponent(location.hash.slice(1)); } catch (err) { /* not a tab name */ }
   await openTab([asked, demo, prefs.last].find(name => names.includes(name)) || names[0]);
-  if (hosted && files === browserFiles && !demo) refreshDemo();
 }
 
 start().catch(err => setStatus('Could not open the tab files: ' + err.message, true));
