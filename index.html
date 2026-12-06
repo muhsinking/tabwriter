@@ -4390,6 +4390,29 @@ for (const [id, shortcut] of [['undo', 'Ctrl Z'], ['redo', 'Shift Ctrl Z'], ['do
   $(id).title += ` (${keys(shortcut)})`;
 }
 
+// The hosted page comes with one song, the file in ./demo, so that a first
+// visit shows a finished tab and not an empty one. It is put into a browser's
+// storage once and opened then. Changed, renamed or deleted there, it is not
+// brought back. Gives the tab's name when it has just been added.
+const DEMO = { name: 'Her Garden - Sour Widows', tempo: 137 };
+const DEMO_KEY = 'tabwriter.demo';
+
+async function addDemo() {
+  try {
+    if (localStorage.getItem(DEMO_KEY)) return '';
+    const res = await fetch('demo/' + q(DEMO.name) + '.txt');
+    if (!res.ok) return '';
+    const text = await res.text();
+    localStorage.setItem(DEMO_KEY, DEMO.name);
+    await browserFiles.write(DEMO.name, text, { create: true });   // refused when a tab of that name is already here
+    prefs.play[DEMO.name] = { tempo: DEMO.tempo, ...(prefs.play[DEMO.name] || {}) };
+    savePrefs();
+    return DEMO.name;
+  } catch (err) {
+    return '';   // not reachable, or already here: the page opens as it would without it
+  }
+}
+
 async function start() {
   loadPrefs();
   // The server that keeps tab files only ever runs on this computer. A copy of
@@ -4401,9 +4424,13 @@ async function start() {
       files = serverFiles;
     } catch (err) { /* no server behind this page */ }
   }
+  let demo = '';
   if (files === browserFiles) {
     adoptOldTab();
-    if (hosted) $('notice').textContent = 'Tabs are kept in this browser only. Use Download .txt to keep a copy of one.';
+    if (hosted) {
+      $('notice').textContent = 'Tabs are kept in this browser only. Use Download .txt to keep a copy of one.';
+      demo = await addDemo();
+    }
     $('notice').hidden = false;
   }
   names = await files.list();
@@ -4413,7 +4440,7 @@ async function start() {
   }
   let asked = '';
   try { asked = decodeURIComponent(location.hash.slice(1)); } catch (err) { /* not a tab name */ }
-  await openTab([asked, prefs.last].find(name => names.includes(name)) || names[0]);
+  await openTab([asked, demo, prefs.last].find(name => names.includes(name)) || names[0]);
 }
 
 start().catch(err => setStatus('Could not open the tab files: ' + err.message, true));
