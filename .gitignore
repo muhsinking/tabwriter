@@ -1,0 +1,5 @@
+# Your own songs stay on this computer. The hosted page keeps its tabs in the browser.
+tabs/
+
+.DS_Store
+__pycache__/
