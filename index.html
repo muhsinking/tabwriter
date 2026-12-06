@@ -938,7 +938,13 @@ function rowText(sys, r, doc = state) {
    In the file, sections are a blank line apart. What comes after two blank
    lines belongs to the tab line below (or is the closing notes), which is how
    a line keeps its own caption when it follows a section. So a section never
-   has two blank lines in a row inside it. */
+   has two blank lines in a row inside it.
+
+   The copy from Download and Copy is spaced the other way round, the way tabs
+   are usually written out: a heading, one blank line, the tab line, and two
+   blank lines before the next section of the song. There the two blank lines
+   have a heading after them, and a tab line's caption is the text right on
+   top of its rows. */
 
 // A text's lines as written to the file: no blank lines at either end, and never two in a row.
 function tidy(text) {
@@ -967,12 +973,14 @@ function splitRegion(lines, aboveLine) {
     }
     break;
   }
-  // Names written right over a tab line, indented as chord names over its
-  // measures are, are that line's own even one blank line after a heading. So
-  // putting a name such as [Intro] above a line leaves its chord names alone.
+  // Text written right on top of a tab line, one blank line after a section,
+  // is that line's own too: a heading, a blank line, then the chord names over
+  // the measures. So putting a name such as [Intro] above a line leaves its
+  // chord names alone. The copy from Download is spaced this way (see
+  // toText), so this is also how an uploaded copy is read back.
   if (aboveLine && end === lines.length) {
     let k = lines.length;
-    while (k > first + 1 && /^\s+\S/.test(lines[k - 1]) && !SECTION.test(lines[k - 1])) k--;
+    while (k > first + 1 && !blank(k - 1) && !SECTION.test(lines[k - 1])) k--;
     if (k < lines.length && k > first + 1 && blank(k - 1)) {
       rest = lines.slice(k).join('\n');
       end = k - 1;
@@ -1048,7 +1056,11 @@ function readSettings(lines) {
 // a chord chart on its own, only says it when it is not the usual one.
 const saysTuning = doc => doc.systems.length > 0 || doc.tuning.join(' ') !== USUAL_TUNING;
 
-// bare leaves the settings lines out, for a copy that says them in its own way.
+// bare is the copy that Download and Copy hand over. It leaves the settings
+// lines out, since that copy says them in its own way, and it is spaced for
+// reading: one blank line between a heading and the tab line under it, and
+// two before the next section of the song. Both spacings are read back the
+// same way (splitRegion).
 function toText(doc = state, bare = false) {
   const out = [];
   if (!bare) {
@@ -1056,19 +1068,27 @@ function toText(doc = state, bare = false) {
     if (Number.isInteger(doc.capo)) out.push(`Capo: ${doc.capo}`);
     if (out.length) out.push('');
   }
-  const sections = list => {
+  // In the bare copy, what starts a section of the song, after the first, has a blank line more above it.
+  const starts = new Set(bare ? songSections(doc).slice(1).map(part => part.at) : []);
+  const apart = item => { if (starts.has(item) && out.length) out.push(''); };
+  const sections = (list, sys) => {
     let any = false;
     for (const sec of list || []) {
       const lines = tidy(sec.text);
       if (!lines.length) continue;
+      apart(sec);
       out.push(...lines, '');
       any = true;
     }
-    if (any) out.push('');   // the second blank line: what follows is not part of the last section
+    // The second blank line: what follows is not part of the last section.
+    // The bare copy leaves it out above a tab line, whose own text sits right
+    // on its rows and is known by that. Text with a blank line in it is not.
+    if (any && !(bare && sys && !tidy(sys.label).includes(''))) out.push('');
     return any;
   };
   for (const sys of doc.systems) {
-    const after = sections(sys.above);
+    const after = sections(sys.above, sys);
+    apart(sys);
     if (sys.label !== '') out.push(...(after ? tidy(sys.label) : sys.label.split('\n')));
     doc.tuning.forEach((_, r) => out.push(rowText(sys, r, doc)));
     out.push('');
@@ -1113,8 +1133,8 @@ function setSequence(seq) {
 // section at a time. Each is { at, name, items, lines }: the
 // text section or tab line it starts at, its name (null for none), everything
 // in it as sequence() gives it, and its tab lines.
-function songSections() {
-  const seq = sequence();
+function songSections(doc = state) {
+  const seq = sequence(doc);
   const heads = seq.map(item => (item.sec ? item.sec.text : item.sys.label).split('\n').find(line => SECTION.test(line)));
   const out = [];
   let part = null;
@@ -4235,7 +4255,8 @@ function playSection(k) {
 // tuning is written low string first, the way tunings usually are. The file
 // kept in the tabs folder starts with the same tuning and capo lines, written
 // by toText(). It has no name line, since there the name is the file's name,
-// and no capo line when no capo is set.
+// and no capo line when no capo is set. The copy is also spaced for reading,
+// with two blank lines between the song's sections (see toText).
 function exportText() {
   const capo = playSettings().capo;
   const head = [
