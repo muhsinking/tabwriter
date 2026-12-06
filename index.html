@@ -4920,7 +4920,7 @@ async function start() {
   if (files === browserFiles) {
     adoptOldTab();
     if (hosted) {
-      $('notice').textContent = 'Tabs are kept in this browser only. Use Download .txt to keep a copy of one.';
+      $('notice').textContent = 'Tabs are kept in this browser only. Use Download .txt to save a copy.';
       demo = await addDemo();
     }
     $('notice').hidden = false;
