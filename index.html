@@ -186,7 +186,7 @@
     border-radius: 6px;
   }
   #tuning { width: 168px; }
-  #step, #width, #tempo, #capo { width: 76px; }
+  #spacing, #width, #tempo, #capo { width: 76px; }
   /* The two lists the system draws (the tabs, and how long a step is) get the
      theme button's arrow in place of the system's own, which sits hard against
      the right border however much padding the box has. The arrow is two short
@@ -669,6 +669,8 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
     <p class="brand">Tab Writer</p>
     <select id="tabs" aria-label="Tab files" title="Open another tab"></select>
     <button id="new" type="button" title="Start a new, empty tab">New tab</button>
+    <button id="upload" type="button" title="Add tabs from .txt files on this computer. Each file becomes a tab with the file's name. No tab already here is replaced.">Upload</button>
+    <input id="upload-file" type="file" accept=".txt,text/plain" multiple hidden>
     <button id="remove" type="button" class="quiet" title="Delete this tab. It asks you to type the tab's name first. The file is moved to the .trash folder inside tabs.">Delete tab</button>
     <span class="statusbox"><span id="status" class="status" role="status"></span></span>
     <div class="themebox">
@@ -690,8 +692,8 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
         <label class="field" title="High string first, 3 to 12 strings. It is saved in the tab's file."><span>Tuning, high to low</span>
           <input id="tuning" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
         </label>
-        <label class="field" title="How far apart note positions are. 2 leaves one dash between notes. Every measure has exactly one step of dashes before its first note and after its last. Changing it re-spaces the notes already in the tab."><span>Step size</span>
-          <input id="step" type="number" min="1" max="16" inputmode="numeric">
+        <label class="field" title="How many dashes go between one note and the next. A mark such as h or p is written right between its notes, with no dashes. Every measure has one dash more than the spacing before its first note and after its last. Changing it re-spaces the notes already in the tab."><span>Spacing</span>
+          <input id="spacing" type="number" min="0" max="15" inputmode="numeric">
         </label>
         <label class="field" title="Width in characters of the line the cursor is on. It can be set while the line is blank. Once a line has notes or bar lines, it is as wide as its measures."><span>Line width</span>
           <input id="width" type="number" min="4" max="400" inputmode="numeric">
@@ -713,7 +715,7 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
         </label>
       </div>
       <div class="set">
-        <label class="check" title="Move the cursor on by the step size after each fret you type"><input id="auto" type="checkbox"><span>Auto-advance</span></label>
+        <label class="check" title="Move the cursor on to the next note position after each fret you type"><input id="auto" type="checkbox"><span>Auto-advance</span></label>
         <label class="check" title="When ticked, a measure is as long as its notes need. A note typed on another note goes in before it, and one typed in the dash between two notes goes in between them: the rest of the measure moves along a step. A note typed in the dashes at either end of a measure is added at that end, and the measure grows to keep its dashes. Backspace takes a note out and closes the gap. Delete and - blank a note in place. Chord names above the line follow. Untick it to type over notes and move nothing. A note typed in the dashes at either end of a measure still adds to it."><input id="insert" type="checkbox"><span>Insert mode</span></label>
       </div>
     </div>
@@ -828,7 +830,7 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
           <li>Click just above a word to add a chord. Drag a chord to move it, click it to rename it, and clear its name to remove it.</li>
           <li>A heading over tab lines, such as [Solo], starts a section, with a Play button of its own.</li>
           <li>In a chord chart, a heading such as [Verse] starts a block. After <kbd>Esc</kbd>, a block moves and copies with the same keys as a line.</li>
-          <li>Every measure keeps a step of dashes at each end. A note typed there is added, and <kbd>|</kbd> adds a measure.</li>
+          <li>Every measure keeps dashes at each end. A note typed there is added, and <kbd>|</kbd> adds a measure.</li>
           <li>Insert mode: a note typed on another goes in before it, and <kbd class="k-back">Backspace</kbd> closes the gap.</li>
           <li>With Auto-advance on, press <kbd>←</kbd> then <kbd>↓</kbd> to stack a chord.</li>
           <li>Play sounds fret numbers only, not marks such as h and p.</li>
@@ -878,7 +880,7 @@ const makeCols = (n, strings) => Array.from({ length: n }, () => Array(strings).
 const emptyDoc = step => ({
   tuning: ['e', 'B', 'G', 'D', 'A', 'E'],
   sep: '',       // spaces between a string name and the first bar, as in "e |---"
-  step,          // how far apart note positions are
+  step,          // how far apart note positions are: one more than the Spacing box shows
   capo: null,    // the fret the capo is on, when the file says: 0 to 12. null when it does not
   notes: '',     // free text below everything else
   below: [],     // text sections after the last tab line: each is { text }
@@ -1331,8 +1333,14 @@ const browserFiles = (() => {
   const all = () => {
     try { return JSON.parse(localStorage.getItem(FILES_KEY)) || {}; } catch (err) { return {}; }
   };
-  const put = map => localStorage.setItem(FILES_KEY, JSON.stringify(map));
   const fail = (status, message) => Object.assign(new Error(message), { status });
+  const put = map => {
+    try {
+      localStorage.setItem(FILES_KEY, JSON.stringify(map));
+    } catch (err) {
+      throw fail(507, 'This browser would not store the tab. Its storage may be full.');
+    }
+  };
   return {
     kind: 'browser',
     async list() { return Object.keys(all()).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })); },
@@ -1579,6 +1587,75 @@ async function createTab(base, text) {
   await files.write(name, text, { create: true });
   names = await files.list();
   await openTab(name);
+}
+
+/* ---------- uploading tab files ----------
+   Upload adds tabs from text files picked on this computer: one tab for
+   each file, with the file's name. A file is read the way one put into the
+   tabs folder is read, so whatever in it is not tab rows shows as text. No
+   tab already here is replaced: a file whose name is in use gets a number
+   after it. */
+
+const UPLOAD_MAX = 500000;   // bytes: far more than any tab, and little enough for a browser's storage
+
+// A file's text. Tab files are UTF-8. An older file from somewhere else may
+// not be, and is read as Windows text, so that its accents come through.
+async function textOf(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (err) {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+// Download .txt writes the tab's name, tuning and capo at the top of its
+// copy. A tab file starts with the tuning and capo alone, since its name is
+// the file's. So that heading comes back off an uploaded copy, and what it
+// said is left as the settings lines the tab's own file starts with.
+const EXPORT_CAPO = /^capo:[ \t]*(none|\d{1,2})[ \t]*$/i;
+function fromExport(text) {
+  const lines = text.split('\n');
+  const capo = lines.length > 3 ? EXPORT_CAPO.exec(lines[3]) : null;
+  if (!capo || !lines[0].trim() || lines[1].trim() || !tuningSaid(lines[2]) || (lines[4] || '').trim()) return text;
+  const settings = capo[1].toLowerCase() === 'none' ? [lines[2]] : [lines[2], lines[3]];
+  return [...settings, ...lines.slice(4)].join('\n');
+}
+
+async function uploadTabs(chosen) {
+  await saveNow();
+  names = await files.list();
+  const added = [];
+  const left = [];   // what is said about each file that was left out
+  let renamed = false;
+  for (const file of chosen) {
+    const shown = `“${file.name}”`;
+    if (file.size > UPLOAD_MAX) { left.push(`${shown} is too large to be a tab.`); continue; }
+    let text;
+    try { text = await textOf(file); } catch (err) { left.push(`${shown} could not be read.`); continue; }
+    if (text.includes('\u0000')) { left.push(`${shown} is not a text file.`); continue; }
+    const base = cleanName(file.name.replace(/\.txt$/i, '')) || 'Untitled';
+    const name = uniqueName(base);
+    try {
+      await files.write(name, fromExport(text.replace(/\r\n?/g, '\n')), { create: true });
+    } catch (err) {
+      if (!err.status) throw err;   // no answer from the server: nothing after this would be added either
+      left.push(`${shown} was not added. ${err.message}`);
+      continue;
+    }
+    names.push(name);   // so the next file cannot be given the same name
+    added.push(name);
+    renamed = renamed || name !== base;
+  }
+  names = await files.list();
+  if (added.length) await openTab(added[0]);
+  else render();
+  // One file that kept its name opens and needs no more said about it.
+  const done = added.length > 1 ? `Added ${added.length} tabs.` : renamed ? `Added as “${added[0]}”.` : '';
+  if (left.length) complain([done, ...left].filter(Boolean).join(' '));
+  else if (done) say(done);
 }
 
 async function renameTab(wanted) {
@@ -2712,7 +2789,7 @@ function syncControls() {
   document.title = current ? `${current} · Tab Writer` : 'Tab Writer';   // so the browser's own tab says which song this is
   set($('title'), current);
   set($('tuning'), state.tuning.join(' '));
-  set($('step'), state.step);
+  set($('spacing'), state.step - 1);
   $('auto').checked = prefs.auto;
   $('insert').checked = prefs.insert;
   showTheme();
@@ -2962,7 +3039,7 @@ function fit(sys) {
 
 /* ---------- the dashes at each end of a measure ----------
    Every measure with something in it has exactly one step of dashes before
-   its first note and after its last: two at each end when the step size is 2.
+   its first note and after its last: two at each end at a spacing of 1.
    Whatever an edit did, and however the tab was written, that is put right
    here: missing dashes go in, and any beyond the step come out. So a measure
    is always as long as its notes and those two steps. A blank measure has no
@@ -3568,9 +3645,12 @@ function deleteCol() {
   else c.splice(cur.c, 1);
 }
 
-/* ---------- changing the step size ---------- */
+/* ---------- changing the spacing ----------
+   The Spacing box counts the dashes between one note and the next. The code
+   works with the step, the distance from one note position to the next, which
+   is one more: a spacing of 1 is a step of 2. */
 
-// Re-space one line for a new step size. The blank positions after each note
+// Re-space one line for a new step. The blank positions after each note
 // are scaled, so notes that were k steps apart stay k steps apart. So are the
 // dashes before a measure's first note and after its last, which padMeasures
 // then holds to exactly one new step. A blank line keeps its length, and so
@@ -3681,16 +3761,17 @@ function respace(from, to) {
   });
 }
 
-// The way back from a change of step cannot always be worked out from the
-// notes alone: at step 1 two notes still keep a dash between them, so going
-// from 2 to 1 and back to 2 would spread them twice as far apart. So the tab
-// as it was before the last change of step is kept, and a change straight
-// back to that step puts exactly that back, as long as nothing else has been
-// changed in between.
+// The way back from a change of spacing cannot always be worked out from the
+// notes alone: at a spacing of 0 (step 1) two notes still keep a dash between
+// them, so going from step 2 to 1 and back to 2 would spread them twice as far
+// apart. So the tab as it was before the last change of step is kept, and a
+// change straight back to that step puts exactly that back, as long as nothing
+// else has been changed in between.
 let stepBack = null;   // { step, systems, after }
 
-function applyStep(value) {
-  const step = clamp(parseInt(value, 10) || state.step, 1, 16);
+function applySpacing(value) {
+  const typed = parseInt(value, 10);   // 0 is a spacing too
+  const step = Number.isNaN(typed) ? state.step : clamp(typed + 1, 1, 16);
   const from = state.step;
   let was = null;
   if (step !== from) {
@@ -4539,7 +4620,7 @@ sheet.addEventListener('click', e => {
 $('title').addEventListener('change', e => run(() => renameTab(e.target.value)));
 $('tuning').addEventListener('change', e => applyTuning(e.target.value));
 $('width').addEventListener('change', e => applyWidth(e.target.value));
-$('step').addEventListener('change', e => applyStep(e.target.value));
+$('spacing').addEventListener('change', e => applySpacing(e.target.value));
 for (const id of ['auto', 'insert']) {
   $(id).addEventListener('change', e => {
     prefs[id] = e.target.checked;
@@ -4552,7 +4633,7 @@ for (const id of ['auto', 'insert']) {
 // In the boxes at the top, Enter keeps what was typed and Escape puts back
 // what the box held when the typing went into it. Both hand the keys back to
 // the tab.
-for (const id of ['title', 'tuning', 'step', 'width', 'tempo', 'capo']) {
+for (const id of ['title', 'tuning', 'spacing', 'width', 'tempo', 'capo']) {
   const box = $(id);
   let was = box.value;
   box.addEventListener('focus', () => { was = box.value; });
@@ -4756,6 +4837,13 @@ onClick('new', () => run(async () => {
   $('title').focus();
   $('title').select();
 }));
+// Upload opens the system's file picker. Each file picked becomes a tab.
+onClick('upload', () => $('upload-file').click());
+$('upload-file').addEventListener('change', e => {
+  const chosen = [...e.target.files];
+  e.target.value = '';   // so that the same file can be picked again
+  if (chosen.length) run(() => uploadTabs(chosen));
+});
 // Delete tab never deletes on its own. It opens a box that shows the tab's
 // name and asks for it to be typed. The box's Delete button, and Enter, do
 // nothing until what was typed is that name exactly, capitals included.
@@ -4968,7 +5056,7 @@ async function start() {
   if (files === browserFiles) {
     adoptOldTab();
     if (hosted) {
-      $('notice').textContent = 'Tabs are kept in this browser only. Use Download .txt to save a copy.';
+      $('notice').textContent = 'Tabs are kept in this browser only. Use Download .txt to save a copy, and Upload to bring one in.';
       demo = await addDemo();
     }
     $('notice').hidden = false;
