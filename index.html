@@ -42,15 +42,21 @@
   }
   main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
 
-  .filebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+  /* One row. In a narrow window the list of tabs gets shorter before anything moves to a second row. */
+  .filebar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .filebar > button, .themebox { flex: none; }
   .brand {
+    flex: none;
     margin: 0 8px 0 0;
+    white-space: nowrap;
     font-size: 12px;
     letter-spacing: .14em;
     text-transform: uppercase;
     color: var(--muted);
   }
   .filebar select {
+    flex: 0 1 auto;
+    min-width: 90px;
     height: 34px;
     max-width: 300px;
     padding: 0 8px;
@@ -60,8 +66,37 @@
     border: 1px solid var(--border);
     border-radius: 6px;
   }
-  .status { margin-left: auto; font-size: 12px; color: var(--muted); }
+  /* How the saving stands, in the room left between the buttons and the theme.
+     It has that room and no more, so a long message is cut short and never
+     pushes anything to another row. */
+  .statusbox { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; white-space: nowrap; text-overflow: ellipsis; }
+  .status { font-size: 12px; color: var(--muted); }
   .status.bad { color: var(--accent); font-weight: 600; }
+  /* A message that must not be missed (a save that failed, a tab just deleted)
+     is shown over the page, at the bottom of the window, so it moves nothing. */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+    transform: translateX(-50%);
+  }
+  .toast[hidden] { display: none; }
+  .toast.bad { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 24px rgba(0, 0, 0, .25); }
+  .toast button { flex: none; height: 28px; padding: 0 10px; font-size: 13px; }
+  .toast button[hidden] { display: none; }
   /* The theme list is drawn by the page, not by the system, so that pointing
      at a theme can try it on before it is chosen. */
   .themebox { position: relative; }
@@ -152,6 +187,21 @@
   }
   #tuning { width: 168px; }
   #step, #width, #tempo, #capo { width: 76px; }
+  /* The two lists the system draws (the tabs, and how long a step is) get the
+     theme button's arrow in place of the system's own, which sits hard against
+     the right border however much padding the box has. The arrow is two short
+     strokes, each one a gradient, so it takes its colour from the theme. */
+  .filebar select, .field select {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-right: 27px;
+    background-image:
+      linear-gradient(45deg, transparent calc(50% - 1px), var(--muted) calc(50% - .5px), var(--muted) calc(50% + .5px), transparent calc(50% + 1px)),
+      linear-gradient(135deg, transparent calc(50% - 1px), var(--muted) calc(50% - .5px), var(--muted) calc(50% + .5px), transparent calc(50% + 1px));
+    background-position: right 14px top 50%, right 9px top 50%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
   .check {
     display: flex;
     align-items: center;
@@ -191,15 +241,25 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .sheet {
+    --paper: var(--surface);   /* what the tab is drawn on, for the string names that stay put over it */
     padding: 18px 24px 12px 64px;   /* the left margin holds each line's buttons */
     overflow-x: auto;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 10px;
   }
-  .sys, .sec { width: max-content; min-width: 100%; }
-  .sys { margin-bottom: 22px; }   /* the blank line between tab lines */
+  /* A tab line or a block that is too wide for the sheet scrolls sideways on
+     its own, inside this box, and its buttons stay in reach on either side of
+     it. So the sheet itself does not scroll sideways, and every section's box
+     is as wide as the sheet. */
+  .scroll { flex: 0 1 auto; min-width: 0; margin: -2px; padding: 2px; overflow-x: auto; overflow-y: hidden; }
+  .wide { width: max-content; min-width: 100%; }
+  /* The cursor is kept clear of the string names, which stay at the left edge, and of the right edge. */
+  .sys .scroll { scroll-padding: 0 14px 0 calc(var(--name-w, 20px) + 22px); }
+  .sys { scroll-margin: 12px 0; }
   .sec { margin-bottom: 14px; }
+  .sys + .sec { margin-top: 22px; }
+  .part > .sys:last-child { margin-bottom: 22px; }
   .text {
     display: block;
     width: 100%;
@@ -215,15 +275,30 @@
     overflow: hidden;
     white-space: pre;
   }
+  /* What a text box is for is said in it, faintly: above the line the cursor
+     is on or the pointer is over, and always in the notes box at the bottom. */
   .text::placeholder { color: transparent; }
-  .sys:hover .text::placeholder, .text:hover::placeholder, .text:focus::placeholder { color: var(--muted); opacity: .6; }
+  .sys:hover .text::placeholder, .sys.active .text::placeholder, .text:hover::placeholder, .text:focus::placeholder { color: var(--muted); opacity: .6; }
+  #notes::placeholder { color: var(--muted); opacity: .45; }
   .text:focus { background: var(--hover); }
+  /* Tab lines are one blank row apart. On a line with no text above it, that
+     row is the line's text box, empty. A line with text has the blank row and
+     then its text, so the room for a line's text opens when its box is clicked
+     in. The first line of a section, and a line right under a block, need no
+     blank row above their text. */
+  .sys .lbl:not(:placeholder-shown), .sys .lbl:focus, .sys .wide > .chart { margin-top: 22px; }
+  .part > section.sys:first-of-type .lbl, .part > section.sys:first-of-type .wide > .chart,
+  .sec + .sys .lbl, .sec + .sys .wide > .chart { margin-top: 0; }
+  /* Chord names over a tab line look like the chords of a chord chart. */
+  .lbl.chords { font-weight: 600; color: var(--accent); }
 
   /* A chord chart: the words are one text box with double-height lines, and
      the chords are drawn in the upper half of each line, above the character
      they belong to. */
   .chart { position: relative; width: max-content; min-width: 100%; margin-bottom: 2px; }
   .chart .lyr { margin: 0 0 -11px; padding-top: 11px; line-height: 44px; }
+  /* Only the words are marked as being typed in, not the room for chords above each line of them. */
+  .chart .lyr:focus { background: repeating-linear-gradient(to bottom, transparent 0 22px, var(--hover) 22px 44px); }
   .chart .lyr.over-lane { cursor: cell; }
   .lanes { position: absolute; inset: 0; pointer-events: none; }
   .chd, .chord-in {
@@ -258,7 +333,7 @@
     outline: 2px solid var(--accent);
   }
 
-  .line { position: relative; display: flex; align-items: center; gap: 12px; width: max-content; }
+  .line { position: relative; display: flex; align-items: flex-end; gap: 12px; }
   .rows {
     font: 16px/22px var(--mono);
     font-variant-ligatures: none;
@@ -270,42 +345,50 @@
   .row { height: 22px; color: var(--rule); }
   .tun, .c { display: inline-block; height: 22px; vertical-align: top; }
   .tun { color: var(--muted); }
+  /* The string names stay where they are when a wide line is scrolled sideways. */
+  /* The shadow covers the strip at the name's left, where the notes scrolled under it would show. */
+  .row > .tun:first-child { position: sticky; left: 2px; z-index: 1; background: var(--paper); box-shadow: -6px 0 0 var(--paper); }
   .row.on > .tun:first-child { color: var(--accent); }
   .c { cursor: text; }
   .c.n { color: var(--ink); }
   .c.n i { font-style: normal; color: var(--rule); }
-  .c.bar { color: var(--muted); }
+  .c.bar, .c.rest { color: var(--muted); }
   .c:hover { background: var(--hover); }
   .c.col { background: var(--accent-tint); }
   .c.play { background: color-mix(in srgb, var(--accent) 38%, transparent); }   /* where playback is */
-  .c.open { box-shadow: inset 0 -2px 0 var(--accent); }
+  .c.open { background: var(--accent-tint); box-shadow: inset 0 0 0 1px var(--accent); }   /* a 1 or 2 that a second digit can still join */
   .c.cur, .c.cur i { color: var(--accent-ink); background: var(--accent); }
   #sheet.idle .c.col { background: transparent; }
   #sheet.idle .c.cur, #sheet.idle .c.cur i { color: var(--rule); background: transparent; }
   #sheet.idle .c.cur { outline: 1px solid var(--accent); outline-offset: -1px; }
   #sheet.idle .c.n.cur { color: var(--ink); }
-  #sheet.idle .c.bar.cur { color: var(--muted); }
+  #sheet.idle .c.bar.cur, #sheet.idle .c.rest.cur { color: var(--muted); }
 
   /* The buttons for a line stand in the margin to its left: in reach however
      wide the line is, and out of the way of the tab and the text around it.
      Only the line the cursor is on shows its buttons. */
   .tools {
     position: absolute;
-    top: 0;
+    bottom: var(--sb, 0px);   /* beside the strings: above the scroll bar of a wide line, when it shows one */
     left: -48px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 4px;
+    gap: 3px;
     width: 32px;
-    height: 100%;
+    height: var(--rows-h, 132px);
+    /* The buttons share the height of the strings. With too few strings for
+       that, they keep a size that can be pressed, and stand a little above
+       the top string and below the bottom one, by the same amount. */
+    justify-content: center;
     visibility: hidden;
   }
-  .sys.active .tools, .sys.active .trash, .sys.active .grow { visibility: visible; }
+  .sys.active .tools { visibility: visible; }
+  .sys.active .trash, .sys.active .grow { display: flex; }
   .tool {
     flex: 1 1 0;
     width: 32px;
     height: auto;
+    min-height: 24px;
     max-height: 32px;
     padding: 0;
     color: var(--ink);
@@ -319,10 +402,12 @@
 
   /* Adding and removing measures happens at the right end of the line, where
      the measures come and go. Deleting the line is next to them, a little
-     apart, and asks before it deletes. On a line too wide for the window all
-     three stay at the right edge of the view. */
-  .grow, .acts { position: sticky; right: 54px; flex: none; display: flex; gap: 4px; visibility: hidden; }
-  .trash { position: sticky; right: 0; flex: none; display: flex; margin-left: 8px; visibility: hidden; }
+     apart, and asks before it deletes. Only the line the cursor is on has
+     them, and they take no room on the others. On a line too wide for the
+     sheet they stay at its right edge, and the line scrolls beside them. */
+  .grow, .acts { flex: none; display: none; gap: 4px; }
+  .trash { flex: none; display: none; margin-left: 8px; }
+  .sys .grow, .sys .trash { margin-bottom: calc(var(--sb, 0px) + (var(--rows-h, 132px) - 34px) / 2); }   /* level with the middle of the strings */
   .grow .tool, .acts .tool, .trash .tool { flex: none; width: 34px; height: 34px; max-height: none; background: var(--surface); }
   /* Fewer and more measures: a minus and a plus, joined into one control. */
   .grow { gap: 0; }
@@ -335,12 +420,12 @@
      before the first heading is left plain. The Play button is at the top
      left: beside the heading, or beside the first line of a section with no
      name. */
-  .part { position: relative; width: max-content; min-width: 100%; }
+  .part { position: relative; }
   .part.named {
-    min-width: calc(100% + 68px);
+    --paper: color-mix(in srgb, var(--ink) 3%, var(--surface));
     margin: 0 -14px 16px -54px;
     padding: 4px 13px 0 53px;
-    background: color-mix(in srgb, var(--ink) 3%, transparent);
+    background: var(--paper);
     border: 1px solid var(--border);
     border-radius: 8px;
   }
@@ -348,7 +433,7 @@
   .part.named .playpart { top: 26px; left: 8px; }
   .playpart {
     position: absolute;
-    top: -1px;
+    top: -8px;   /* clear of the first line's buttons, which stand right below it */
     left: -45px;
     display: grid;
     place-items: center;
@@ -366,12 +451,13 @@
   /* A text section (a chord chart section, usually) is a block like a tab line.
      Its buttons are a row at its right, level with its first line of words,
      since a section can be a single line tall. */
-  .sec .line { align-items: flex-start; }
-  .sec .chart { flex: none; min-width: 40ch; margin-bottom: 0; }
-  .sec .blk { flex: none; width: auto; margin: 0; }
+  .sec .line { align-items: flex-start; min-height: 50px; }   /* as tall as its buttons need, shown or not, so selecting it moves nothing */
+  .sec.plain .line { min-height: 28px; }
+  .sec .chart { min-width: 40ch; margin-bottom: 0; }
+  .sec .blk { width: auto; margin: 0; }
   .sec .acts, .sec .trash { margin-top: 16px; }
   .sec.plain .acts, .sec.plain .trash { margin-top: -6px; }
-  .sec.active .acts, .sec.active .trash { visibility: visible; }
+  .sec.active .acts, .sec.active .trash { display: flex; }
   .sec.active > .line::before {   /* a mark beside the section the buttons belong to */
     content: '';
     position: absolute;
@@ -398,8 +484,8 @@
   }
   .asking .tool { display: none; }
   .asking .ask { display: flex; }
-  /* While the bin asks, the buttons next to it step aside, so the question never lies over one of them. */
-  .line:has(.trash.asking) .acts, .line:has(.trash.asking) .grow { visibility: hidden; }
+  /* While the bin asks, the buttons next to it step aside and leave their room to the question. */
+  .line:has(.trash.asking) .acts, .line:has(.trash.asking) .grow { display: none; }
   .ask button { height: 26px; padding: 0 10px; font-size: 13px; }
   .ask .yes { font-weight: 600; color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 
@@ -481,7 +567,7 @@
   }
   .help::backdrop { background: rgba(0, 0, 0, .4); }
   .help-in { padding: 22px 28px 8px; }
-  .help-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .help-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
   .help h2, .help h3 {
     margin: 0;
     font-size: 11px;
@@ -492,7 +578,7 @@
   .help h3 { margin-bottom: 8px; color: var(--muted); }
   .help-close { margin: 0; font-size: 12px; color: var(--muted); }
   .help-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
-  .help dl { display: grid; grid-template-columns: 9em 1fr; gap: 6px 14px; margin: 0 0 18px; }
+  .help dl { display: grid; grid-template-columns: 9em 1fr; gap: 6px 14px; margin: 0 0 16px; }
   .help dt { white-space: nowrap; }
   .help dd { margin: 0; }
   .help ul { margin: 0 0 18px; padding: 0; list-style: none; }
@@ -508,22 +594,26 @@
   kbd { border-bottom-width: 2px; }
 
   @media (max-width: 600px) {
-    .status { margin-left: 0; }
+    .filebar { flex-wrap: wrap; }
+    .statusbox { flex-basis: 60px; }
     .playpart { left: -41px; }
-    .part.named { min-width: calc(100% + 56px); margin: 0 -8px 14px -48px; padding: 4px 7px 0 47px; }
+    .part.named { margin: 0 -8px 14px -48px; padding: 4px 7px 0 47px; }
     .part.named .playpart { left: 6px; }
     .sheet { padding: 14px 14px 8px 56px; }
     .tools { left: -44px; }
     .help-in { padding: 18px 18px 4px; }
   }
   @media (max-width: 760px) {
+    .brand { display: none; }   /* the room goes to the list of tabs and the status */
     .help-cols { grid-template-columns: 1fr; }
   }
 
   @media print {
     :root { --bg: #fff !important; --surface: #fff !important; --ink: #000 !important; --muted: #444 !important; --rule: #888 !important; --border: #fff !important; }
-    .filebar, .notice, .controls, .playpart, .below, .addmenu, .help, .tools, .grow, .acts, .trash { display: none !important; }
-    .part.named { min-width: 100%; margin: 0; padding: 0; background: none; border: 0; }
+    .filebar, .notice, .controls, .playpart, .below, .addmenu, .help, .toast, .tools, .grow, .acts, .trash { display: none !important; }
+    .part.named { margin: 0; padding: 0; background: none; border: 0; }
+    .scroll { overflow: visible; }
+    .text::placeholder, #notes::placeholder { color: transparent !important; }
     main { max-width: none; padding: 0; }
     .sheet { padding: 0; overflow: visible; border: 0; }
     .line { break-inside: avoid; }
@@ -580,7 +670,7 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
     <select id="tabs" aria-label="Tab files" title="Open another tab"></select>
     <button id="new" type="button" title="Start a new, empty tab">New tab</button>
     <button id="remove" type="button" class="quiet" title="Delete this tab. It asks you to type the tab's name first. The file is moved to the .trash folder inside tabs.">Delete tab</button>
-    <span id="status" class="status" role="status"></span>
+    <span class="statusbox"><span id="status" class="status" role="status"></span></span>
     <div class="themebox">
       <button id="theme" type="button" class="pick" aria-haspopup="listbox" aria-expanded="false" aria-controls="theme-menu" title="Change the colours of the page. Point at a theme in the list, or go through it with ↑ and ↓, to try it on. Click or Enter keeps it, Esc goes back."></button>
       <div id="theme-menu" class="menu" role="listbox" aria-label="Theme" hidden></div>
@@ -597,7 +687,7 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
   <div class="controls">
     <div class="settings">
       <div class="set">
-        <label class="field" title="High string first. Any number of strings."><span>Tuning, high to low</span>
+        <label class="field" title="High string first, 3 to 12 strings. It is saved in the tab's file."><span>Tuning, high to low</span>
           <input id="tuning" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
         </label>
         <label class="field" title="How far apart note positions are. 2 leaves one dash between notes. Every measure has exactly one step of dashes before its first note and after its last. Changing it re-spaces the notes already in the tab."><span>Step size</span>
@@ -618,7 +708,7 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
             <option value="0.25">¼ beat</option>
           </select>
         </label>
-        <label class="field" title="Fret the capo is on. 0 for none. It is saved in the tab's file, so it is the same wherever the tab is opened. Until you set it, it is read from the tab's text, for example &quot;Capo 2&quot;."><span>Capo</span>
+        <label class="field" title="Fret the capo is on. 0 for none. It is saved in the tab's file, so it is the same wherever the tab is opened."><span>Capo</span>
           <input id="capo" type="number" min="0" max="12" inputmode="numeric">
         </label>
       </div>
@@ -632,13 +722,13 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
       <button id="undo" type="button" title="Undo the last change">Undo</button>
       <button id="redo" type="button" title="Put back the change that was just undone">Redo</button>
       <button id="copy" type="button" title="Copy the whole tab as plain text, with its name, tuning and capo at the top, ready to paste">Copy</button>
-      <button id="download" type="button" class="primary" title="Save a copy of the tab as a plain text file, with its name, tuning and capo at the top">Download .txt</button>
+      <button id="download" type="button" title="Save a copy of the tab as a plain text file, with its name, tuning and capo at the top">Download .txt</button>
     </div>
   </div>
 
   <div class="sheet">
     <div id="sheet" role="group" aria-label="Tablature. Arrow keys move, number keys enter frets."></div>
-    <div id="tail"></div>
+    <div id="tail" class="scroll"></div>
   </div>
 
   <div class="below">
@@ -652,6 +742,8 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
     <button type="button" role="menuitem" data-add="chart" title="Lyrics with chords above them"><span>Chord chart</span></button>
     <button type="button" role="menuitem" data-add="part" title="A heading and a tab line under it. Each section has its own Play button."><span>Section</span></button>
   </div>
+
+  <div id="toast" class="toast" hidden><span id="toast-text"></span><button id="toast-act" type="button" hidden></button></div>
 
 </main>
 
@@ -668,25 +760,25 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
           <dt><kbd>0</kbd> to <kbd>9</kbd></dt>
           <dd>Fret. <kbd>1</kbd> <kbd>2</kbd> gives fret 12.</dd>
           <dt><kbd>h</kbd> <kbd>p</kbd> <kbd>/</kbd> <kbd>~</kbd></dt>
-          <dd>Marks go in as typed: 5h7.</dd>
+          <dd>As typed: 5h7. <kbd>x</kbd> mute, <kbd>r</kbd> rest.</dd>
           <dt><kbd>|</kbd></dt>
           <dd>Bar line across every string.</dd>
           <dt><kbd>-</kbd></dt>
           <dd>Blank, and move on one dash.</dd>
-          <dt><kbd>Backspace</kbd></dt>
-          <dd>Erase.</dd>
+          <dt><kbd class="k-back">Backspace</kbd></dt>
+          <dd>Erase. <span class="k-del"><kbd>Delete</kbd> blanks in place.</span></dd>
         </dl>
         <h3>Moving</h3>
         <dl>
           <dt><kbd>←</kbd> <kbd>→</kbd></dt>
           <dd>Previous or next note position.</dd>
           <dt><kbd>Space</kbd></dt>
-          <dd>Same as <kbd>→</kbd>.</dd>
+          <dd>Same as <kbd>→</kbd>. With <kbd class="k-shift">Shift</kbd>, <kbd>←</kbd>.</dd>
           <dt><kbd class="k-shift">Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></dt>
           <dd>One dash at a time.</dd>
           <dt><kbd>↑</kbd> <kbd>↓</kbd></dt>
           <dd>Change string.</dd>
-          <dt><kbd>Home</kbd> <kbd>End</kbd></dt>
+          <dt class="k-ends"><kbd>Home</kbd> <kbd>End</kbd></dt>
           <dd>Start or end of the line.</dd>
           <dt><kbd>Enter</kbd></dt>
           <dd>Next line. Adds one at the end.</dd>
@@ -705,11 +797,13 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
         <h3>Anywhere</h3>
         <dl>
           <dt><kbd class="k-mod">Ctrl</kbd> <kbd>Z</kbd></dt>
-          <dd>Undo. Add <kbd class="k-shift">Shift</kbd> to redo.</dd>
+          <dd>Undo. Add <kbd class="k-shift">Shift</kbd> to redo<span class="k-redo">, or <kbd>Ctrl</kbd> <kbd>Y</kbd></span>.</dd>
           <dt><kbd class="k-mod">Ctrl</kbd> <kbd>S</kbd></dt>
           <dd>Download a copy as a text file.</dd>
           <dt><kbd class="k-mod">Ctrl</kbd> <kbd>Enter</kbd></dt>
           <dd>Play from the cursor, or stop.</dd>
+          <dt><kbd class="k-alt">Alt</kbd> <kbd>Enter</kbd></dt>
+          <dd>Play the notes at the cursor.</dd>
           <dt><kbd>Esc</kbd></dt>
           <dd>Stop typing, or stop playback.</dd>
         </dl>
@@ -719,8 +813,10 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
         <dl>
           <dt><kbd class="k-alt">Alt</kbd> <kbd>↑</kbd></dt>
           <dd>Put a chord above the cursor.</dd>
-          <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd></dt>
-          <dd>From a chord: the next chord or word, or the line above.</dd>
+          <dt><kbd>←</kbd> <kbd>→</kbd> <kbd>Tab</kbd></dt>
+          <dd>From a chord: next chord or word.</dd>
+          <dt><kbd>↑</kbd></dt>
+          <dd>From a chord: the line above.</dd>
           <dt><kbd>↓</kbd> <kbd>Enter</kbd></dt>
           <dd>From a chord: back to the words.</dd>
         </dl>
@@ -733,7 +829,7 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
           <li>A heading over tab lines, such as [Solo], starts a section, with a Play button of its own.</li>
           <li>In a chord chart, a heading such as [Verse] starts a block. After <kbd>Esc</kbd>, a block moves and copies with the same keys as a line.</li>
           <li>Every measure keeps a step of dashes at each end. A note typed there is added, and <kbd>|</kbd> adds a measure.</li>
-          <li>Insert mode: a note typed on another goes in before it, and <kbd>Backspace</kbd> closes the gap.</li>
+          <li>Insert mode: a note typed on another goes in before it, and <kbd class="k-back">Backspace</kbd> closes the gap.</li>
           <li>With Auto-advance on, press <kbd>←</kbd> then <kbd>↓</kbd> to stack a chord.</li>
           <li>Play sounds fret numbers only, not marks such as h and p.</li>
         </ul>
@@ -746,7 +842,7 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
   <form id="confirm-form" method="dialog">
     <h2 id="confirm-h">Delete this tab?</h2>
     <p id="confirm-what"></p>
-    <label for="confirm-name">To confirm, type the tab's name: <b id="confirm-shown"></b></label>
+    <label for="confirm-name">To confirm, type the tab's name exactly, capitals included: <b id="confirm-shown"></b></label>
     <input id="confirm-name" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
     <div class="btns">
       <button id="confirm-no" type="button">Cancel</button>
@@ -895,17 +991,69 @@ function splitRegion(lines, aboveLine) {
   return { sections, rest };
 }
 
-/* The capo. A tab's file can say where it goes on its first line, "Capo: 2",
-   with a blank line after it. That line is a setting and not part of the
-   page's text: it is what the Capo box shows and changes, so the capo is the
-   same wherever the tab is opened. A file with no such line has no capo set,
-   and the page then goes by any "Capo 2" it finds in the tab's own text. */
-const CAPO_LINE = /^capo:[ \t]*(\d{1,2})[ \t]*$/i;
+/* Settings in the file. A tab's file can begin with lines that are settings
+   and not part of the page's text, with a blank line after them:
 
-// bare leaves the capo line out, for a copy that says the capo in its own way.
+     Tuning: E A D G B e
+     Capo: 2
+
+   The tuning is written low string first, the way tunings usually are. It
+   says how many strings a tab line has, so the reader does not have to work
+   that out from where the names at the start of the rows begin to repeat.
+   The capo line is what the Capo box shows and changes, so the capo is the
+   same wherever the tab is opened. A file with no capo line has no capo:
+   nothing is made of a "Capo 2" in the tab's own text. A file with no tuning
+   line, written by hand or before there was one, is read as it always was,
+   its strings counted from its rows. */
+const CAPO_LINE = /^capo:[ \t]*(\d{1,2})[ \t]*$/i;
+const TUNING_LINE = /^tuning:[ \t]*(\S.*?)[ \t]*$/i;
+const STRING_NAME = /^[A-Ga-g][#b]?$/;
+const USUAL_TUNING = 'e B G D A E';   // high string first, as in the Tuning box
+
+// The string names a tuning line gives, in the order it has them, or null if the line is not one.
+function tuningSaid(line) {
+  const m = TUNING_LINE.exec(line);
+  if (!m) return null;
+  const names = m[1].split(/[\s,]+/);
+  return names.length >= 3 && names.length <= 12 && names.every(t => STRING_NAME.test(t)) ? names : null;
+}
+
+// Takes the settings off the top of a file's lines and returns what they
+// said. They are the lines before the first blank one, when every one of them
+// is a setting. A second such paragraph counts too if it sets something the
+// first did not, which is how a capo line typed at the very top of the page
+// becomes the setting.
+function readSettings(lines) {
+  const said = {};
+  for (;;) {
+    let end = 0;
+    while (end < lines.length && lines[end].trim() !== '') end++;
+    if (!end) return said;
+    const found = {};
+    for (const line of lines.slice(0, end)) {
+      const capo = CAPO_LINE.exec(line);
+      const tuning = capo ? null : tuningSaid(line);
+      const key = capo ? 'capo' : tuning ? 'tuning' : null;
+      if (!key || key in said || key in found) return said;   // text, or said twice: the paragraph is the page's
+      found[key] = capo ? clamp(Number(capo[1]), 0, 12) : tuning;
+    }
+    Object.assign(said, found);
+    lines.splice(0, end + 1);
+  }
+}
+
+// The file says the tuning whenever the tab has tab lines. A tab with none,
+// a chord chart on its own, only says it when it is not the usual one.
+const saysTuning = doc => doc.systems.length > 0 || doc.tuning.join(' ') !== USUAL_TUNING;
+
+// bare leaves the settings lines out, for a copy that says them in its own way.
 function toText(doc = state, bare = false) {
   const out = [];
-  if (!bare && Number.isInteger(doc.capo)) out.push(`Capo: ${doc.capo}`, '');
+  if (!bare) {
+    if (saysTuning(doc)) out.push(`Tuning: ${[...doc.tuning].reverse().join(' ')}`);
+    if (Number.isInteger(doc.capo)) out.push(`Capo: ${doc.capo}`);
+    if (out.length) out.push('');
+  }
   const sections = list => {
     let any = false;
     for (const sec of list || []) {
@@ -985,7 +1133,6 @@ function songSections() {
 }
 
 // Every text on the page that is not tab.
-const allText = () => sequence().map(item => (item.sec ? item.sec.text : item.sys.label)).join('\n') + '\n' + state.notes;
 
 const STRING_LINE = /^\s*([A-Ga-g][#b]?)( *)\|(.*)$/;
 
@@ -1008,6 +1155,14 @@ function parseRows(bodies, strings) {
       i++;
     } else if (i + 1 < len && bodies.some(b => twoDigit(b[i], b[i + 1])) && bodies.every(b => fits(b[i], b[i + 1]))) {
       out.push(bodies.map(b => (b[i] + b[i + 1]).replace(/-/g, '')));
+      i += 2;
+    } else if (i + 1 < len && bodies.some(b => twoDigit(b[i], b[i + 1])) && bodies.every(b => b[i] !== '|' && b[i + 1] !== '|')) {
+      // A two-digit fret over two things that cannot share a column with it,
+      // such as 10 written over the 5h of 5h7. The fret stays one number, and
+      // the second of the other string's two characters gets its own column.
+      const pair = b => twoDigit(b[i], b[i + 1]) || b[i] === '-' || b[i + 1] === '-';
+      out.push(bodies.map(b => (pair(b) ? (b[i] + b[i + 1]).replace(/-/g, '') : b[i])));
+      out.push(bodies.map(b => (pair(b) ? '' : b[i + 1])));
       i += 2;
     } else {
       out.push(bodies.map(b => (b[i] === '-' ? '' : b[i])));
@@ -1063,12 +1218,15 @@ function fromText(text) {
   while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
   const doc = emptyDoc(prefs.step);
   doc.systems = [];
-  const said = CAPO_LINE.exec(lines[0] || '');
-  if (said && (lines.length === 1 || lines[1].trim() === '')) {   // the capo line and the blank line after it
-    doc.capo = clamp(Number(said[1]), 0, 12);
-    lines.splice(0, 2);
+  const said = readSettings(lines);
+  if ('capo' in said) doc.capo = said.capo;
+  let told = said.tuning || null;   // the tuning line's names, low string first
+  let strings = 0;   // how many strings a tab line has: from the tuning line, or else from the first block of tab lines found
+  if (told) {
+    doc.tuning = [...told].reverse();
+    strings = told.length;
   }
-  let strings = 0;   // set by the first block of tab lines found
+  let first = true;  // no tab line has been read yet
   let block = [];    // text lines since the last tab line
   let i = 0;
   while (i < lines.length) {
@@ -1078,18 +1236,43 @@ function fromText(text) {
     }
     let j = i;
     while (j < lines.length && STRING_LINE.test(lines[j])) j++;
-    const run = lines.slice(i, j).map(line => STRING_LINE.exec(line));
+    let run = lines.slice(i, j).map(line => STRING_LINE.exec(line));
+    // Text written right above a tab line can look like a string's row, when
+    // it starts with a note name and a bar: "G | C | D | G". A row of tab has
+    // no spaces inside it, so lines like that on top of the rows are text.
+    const loose = m => /\s/.test(m[3].replace(/\s+$/, ''));
+    let lead = 0;
+    while (lead < run.length && loose(run[lead])) lead++;
+    // Once the strings are known, so are lines on top that do not make up a whole tab line.
+    if (!lead && strings && run.length % strings) {
+      const extra = run.length % strings;
+      if (run.slice(extra).every((m, k) => m[1] === doc.tuning[k % strings])) lead = extra;
+    }
+    if (lead && lead < run.length && !run.slice(lead).some(loose)) {
+      block.push(...lines.slice(i, i + lead));
+      i += lead;
+      run = run.slice(lead);
+    }
+    // A tuning line that the first rows cannot go with, in a file changed by hand, is let go, and the rows are counted.
+    if (told && first && run.length % strings) {
+      told = null;
+      strings = 0;
+    }
     if (!strings) {
-      // The string names repeat once per tab line, which tells us how many strings there are.
+      // No tuning line: the string names repeat once per tab line, which tells us how many strings there are.
       const found = run.map(m => m[1]);
       for (let p = 3; p <= Math.min(12, found.length) && !strings; p++) {
         if (found.length % p === 0 && found.every((name, k) => name === found[k % p])) strings = p;
       }
-      if (strings) {
-        doc.tuning = found.slice(0, strings);
-        const longest = Math.max(...doc.tuning.map(t => t.length));
-        doc.sep = ' '.repeat(Math.min(3, ...run.slice(0, strings).map(m => m[1].length + m[2].length - longest).map(n => Math.max(0, n))));
-      }
+      if (strings) doc.tuning = found.slice(0, strings);
+    }
+    if (strings && first && run.length % strings === 0) {
+      first = false;
+      const names = run.slice(0, strings).map(m => m[1]);
+      // A tuning line written high string first, the way the rows are, is taken that way round.
+      if (told && names.join(' ') === told.join(' ')) doc.tuning = names;
+      const longest = Math.max(...doc.tuning.map(t => t.length));
+      doc.sep = ' '.repeat(Math.min(3, ...run.slice(0, strings).map(m => m[1].length + m[2].length - longest).map(n => Math.max(0, n))));
     }
     if (strings && run.length % strings === 0) {
       for (let k = 0; k < run.length; k += strings) {
@@ -1232,22 +1415,61 @@ let fileText = '';    // exactly what the file held then, to notice changes made
 let saveTimer = 0;
 let saving = null;
 
+// A message over the page, at the bottom of the window, where it moves
+// nothing. It goes away by itself after `ms`, or stays (ms 0) until it is put
+// away. `act` gives it a button: [the button's words, what it does]. `kind`
+// says what the message is about, so that only the same thing puts it away.
+let toastTimer = 0;
+let toastKind = '';
+function toast(text, { bad = false, ms = 5000, act = null, kind = '' } = {}) {
+  const box = $('toast');
+  $('toast-text').textContent = text;
+  box.classList.toggle('bad', bad);
+  box.setAttribute('role', bad ? 'alert' : 'status');
+  const btn = $('toast-act');
+  btn.hidden = !act;
+  btn.onclick = act ? () => { hideToast(); act[1](); } : null;
+  if (act) btn.textContent = act[0];
+  toastKind = kind;
+  box.hidden = false;
+  clearTimeout(toastTimer);
+  if (ms) toastTimer = setTimeout(hideToast, ms);
+}
+
+function hideToast(kind) {
+  if (kind !== undefined && toastKind !== kind) return;
+  clearTimeout(toastTimer);
+  toastKind = '';
+  $('toast').hidden = true;
+}
+
+// How the saving stands, in the corner of the page. When something is wrong
+// it is also said over the page, where it cannot be missed, until it is put right.
 function setStatus(text, bad) {
   const el = $('status');
   el.textContent = text;
+  el.title = text;
   el.classList.toggle('bad', Boolean(bad));
+  if (bad) toast(text, { bad: true, ms: 0, kind: 'status' });
+  else hideToast('status');
 }
 
 const savedLabel = () => (files.kind === 'server' ? 'Saved' : 'Saved in this browser');
 
-// A word from the app in the status corner, which then goes back to saying how the saving stands.
-let sayTimer = 0;
+// A word from the app, which goes away again by itself.
 function say(text) {
-  setStatus(text);
-  clearTimeout(sayTimer);
-  sayTimer = setTimeout(() => {
+  toast(text, { ms: 2600 });
+}
+
+// Something that was asked for did not happen. It is said for a while, and
+// then the corner goes back to saying how the saving stands.
+let complainTimer = 0;
+function complain(text) {
+  setStatus(text, true);
+  clearTimeout(complainTimer);
+  complainTimer = setTimeout(() => {
     if ($('status').textContent === text) setStatus(toText() === savedText ? savedLabel() : 'Saving…');
-  }, 2400);
+  }, 6000);
 }
 
 function queueSave() {
@@ -1320,12 +1542,13 @@ async function openTab(name) {
   // has it for this tab and the file does not say, it goes into the file, once.
   const old = prefs.play[name];
   if (old && 'capo' in old) {
-    if (state.capo === null && Number.isInteger(old.capo) && (old.capo > 0 || capoFromText() > 0)) state.capo = clamp(old.capo, 0, 12);
+    if (state.capo === null && Number.isInteger(old.capo) && old.capo > 0) state.capo = clamp(old.capo, 0, 12);
     delete old.capo;
   }
   cur = { s: 0, c: state.systems.length ? startCol(state.systems[0].cols) : 0, r: 0 };
   picked = null;
   pending = null;
+  stepBack = null;
   undoStack.length = 0;
   redoStack.length = 0;
   built = null;
@@ -1344,7 +1567,7 @@ async function openTab(name) {
 let queue = Promise.resolve();
 function run(task) {
   queue = queue.then(task).catch(err => {
-    setStatus(err.status ? err.message : 'Tab Writer is not running, so that did not happen.', true);
+    complain(err.status ? err.message : 'Tab Writer is not running, so that did not happen.');
   });
   return queue;
 }
@@ -1383,11 +1606,13 @@ async function renameTab(wanted) {
 // Deletes the tab whose name was typed to confirm, and only while it is still the one open.
 async function deleteTab(gone) {
   if (gone !== current) {
-    setStatus('That tab is no longer the one open, so nothing was deleted.', true);
+    complain('That tab is no longer the one open, so nothing was deleted.');
     return;
   }
   clearTimeout(saveTimer);
   const at = names.indexOf(gone);
+  const kept = toText();   // the tab as it was, for putting it back
+  const sound = prefs.play[gone];
   ready = false;   // nothing more is written to the file being removed
   try {
     await files.remove(gone);
@@ -1401,6 +1626,15 @@ async function deleteTab(gone) {
   } finally {
     ready = true;
   }
+  // A change of mind right after deleting needs no trip to the .trash folder:
+  // for a while, the tab can be put back as it was from here.
+  toast(`Deleted “${gone}”.`, {
+    ms: 15000,
+    act: ['Put it back', () => run(async () => {
+      await createTab(gone, kept);
+      if (sound) { prefs.play[current] = sound; savePrefs(); syncControls(); }
+    })],
+  });
 }
 
 // Pick up tab files added, removed or edited outside the app while the page was in the background.
@@ -1448,7 +1682,7 @@ function rowsHTML(si) {
         const v = col[r];
         const pad = colWidth(col) - v.length;
         if (v) {
-          cls += ' n';
+          cls += isRest(sys.cols, c, r) ? ' n rest' : ' n';
           text = esc(v) + (pad ? `<i>${'-'.repeat(pad)}</i>` : '');
         } else {
           text = '-'.repeat(pad);
@@ -1468,7 +1702,9 @@ function rowsHTML(si) {
 function sizeText(el) {
   const lines = el.value.split('\n');
   el.rows = lines.length;
-  el.style.minWidth = (Math.max(...lines.map(l => l.length)) + 1) + 'ch';
+  // An empty box is wide enough for its hint, so that is not cut short above a narrow line.
+  const least = el.value === '' ? (el.placeholder || '').length : 0;
+  el.style.minWidth = (Math.max(least, ...lines.map(l => l.length)) + 1) + 'ch';
 }
 
 function setText(el, value) {
@@ -1490,6 +1726,8 @@ const CHORD = /^(?:[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\+|°)?\d*(?:(?:maj|
 const CHART_LINE = 44;   // pixels: 22 for the chords, 22 for the words
 
 const isChordLine = line => line.trim() !== '' && line.trim().split(/\s+/).every(word => CHORD.test(word));
+// Text that is chord names and nothing else, as written over the measures of a tab line.
+const chordNames = text => text.trim() !== '' && text.split('\n').every(line => line.trim() === '' || isChordLine(line));
 
 /* A heading keeps its brackets. They are what make its line a heading, and a
    heading is what starts a section, so a new name typed over the whole line,
@@ -1635,9 +1873,12 @@ function chartEditor(write, name) {
     }
     return out;
   };
+  // A heading such as [Verse] is not words to put chords over: its line has no
+  // chord lane, and no key or click puts a chord there.
+  const isHead = i => lines[i].head != null || SECTION.test(lines[i].text);
   const stopsOn = i => {
     const placed = placeChords(lines[i].chords);
-    if (lines[i].head != null || SECTION.test(lines[i].text)) return placed.map(c => c.at);   // a heading such as [Verse] is not words to put chords over
+    if (isHead(i)) return placed.map(c => c.at);
     const free = starts(lines[i].text).filter(k => !placed.some(c => k >= c.at && k < c.at + c.name.length));
     return [...placed.map(c => c.at), ...free].sort((a, b) => a - b);
   };
@@ -1681,6 +1922,7 @@ function chartEditor(write, name) {
     closeChord(true);
     line = clamp(line, 0, lines.length - 1);
     const hit = placeChords(lines[line].chords).find(c => col >= c.at && col < c.at + c.name.length);
+    if (!hit && isHead(line)) { toWords(line, col); return; }
     const input = document.createElement('input');
     input.className = 'chord-in';
     input.type = 'text';
@@ -1719,7 +1961,7 @@ function chartEditor(write, name) {
       else if (e.key === 'ArrowUp') {
         e.preventDefault();
         let up = here.line - 1;
-        while (up >= 0 && (lines[up].head != null || SECTION.test(lines[up].text))) up--;   // past any heading
+        while (up >= 0 && isHead(up)) up--;   // past any heading
         closeChord(true);
         openChord(up < 0 ? here.line : up, here.at);
       }
@@ -1741,7 +1983,7 @@ function chartEditor(write, name) {
     return {
       line,
       col: Math.max(0, Math.floor((e.clientX - box.left) / charWidth())),
-      lane: line >= 0 && line < lines.length && y - line * CHART_LINE < CHART_LINE / 2,
+      lane: line >= 0 && line < lines.length && !isHead(line) && y - line * CHART_LINE < CHART_LINE / 2,
     };
   };
   words.addEventListener('mousedown', e => {
@@ -1829,7 +2071,8 @@ function chartEditor(write, name) {
     } else if (e.altKey && e.key === 'ArrowUp') {
       e.preventDefault();
       const head = words.value.slice(0, words.selectionStart);
-      openChord(head.split('\n').length - 1, words.selectionStart - (head.lastIndexOf('\n') + 1));
+      const line = head.split('\n').length - 1;
+      if (!isHead(line)) openChord(line, words.selectionStart - (head.lastIndexOf('\n') + 1));
     }
   });
 
@@ -1873,11 +2116,20 @@ function chartEditor(write, name) {
       if (!old) line.head = SECTION.test(line.text) ? line.text : null;
       else if (old.head != null) line.head = heading(old.head, line.text);
     });
+    // A selection deleted with nothing typed in its place takes with it the
+    // chords of every line that went whole, a line of chords with no words
+    // under it included: everything, when nothing is left, and otherwise each
+    // line from its start to past its end. One character taken out is two
+    // lines joined, and both keep their chords.
+    const cut = after.length === a + b && before.length - after.length > 1;
+    const whole = L => cut && (after === '' ||
+      ((L > S.line || (L === S.line && S.col === 0)) && (L < E.line || (b === 0 && E.line > S.line))));
     lines.forEach((line, L) => {
       for (const chord of line.chords) {
         const P = chord.pos;
         let to;
-        if (L < S.line || (L === S.line && P < S.col)) to = [L, P];
+        if (whole(L)) to = null;
+        else if (L < S.line || (L === S.line && P < S.col)) to = [L, P];
         else if (L === S.line && P >= line.text.length && (S.col >= line.text.length || (S.line === E.line && N.line === S.line))) to = [L, P];   // past the end of the words: it stays put
         else if (L > E.line || (L === E.line && P >= E.col)) to = [L - E.line + N.line, L === E.line ? P - E.col + N.col : P];
         else if (L < E.line && (L > S.line || S.col === 0) && line.text !== '') to = null;   // its whole line of words was deleted
@@ -1950,8 +2202,7 @@ const ICONS = {
   chart: icon('<path d="M3 4h3M9.5 4h3"/><path d="M3 8.5h10M3 12.5h7"/>'),   // two chords over two lines of words
   copy: icon('<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 3v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1H4"/>'),
   more: icon('<path d="M8 3v10M3 8h10"/>'),
-  less: icon('<path d="M3 8h10"/>'),
-  del: icon('<path d="M2.5 4.5h11"/><path d="M6 4.5V3a.8.8 0 0 1 .8-.8h2.4A.8.8 0 0 1 10 3v1.5"/><path d="M3.8 4.5l.6 8.3a1 1 0 0 0 1 .9h5.2a1 1 0 0 0 1-.9l.6-8.3"/><path d="M6.7 7v4.2M9.3 7v4.2"/>'),
+  less: icon('<path d="M3 8h10"/>'),  del: icon('<path d="M2.5 4.5h11"/><path d="M6 4.5V3a.8.8 0 0 1 .8-.8h2.4A.8.8 0 0 1 10 3v1.5"/><path d="M3.8 4.5l.6 8.3a1 1 0 0 0 1 .9h5.2a1 1 0 0 0 1-.9l.6-8.3"/><path d="M6.7 7v4.2M9.3 7v4.2"/>'),
 };
 
 let into = sheet;   // the box that the block being built goes in
@@ -2039,7 +2290,10 @@ function buildSection(sec, q, first, last) {
     '<span class="ask" role="alertdialog" aria-label="Delete this block?"><span>Delete this block?</span>' +
     '<button type="button" class="no" data-act="del-no" title="Keep the block">Cancel</button>' +
     '<button type="button" class="yes" data-act="del-yes" title="Delete the block">Delete</button></span>';
-  line.append(chart ? chart.root : plain, acts, trash);
+  const scroll = document.createElement('div');   // a block too wide for the sheet scrolls in here, beside its buttons
+  scroll.className = 'scroll';
+  scroll.append(chart ? chart.root : plain);
+  line.append(scroll, acts, trash);
   root.append(line);
   into.append(root);
   return { sec, root, chart, plain };
@@ -2077,6 +2331,7 @@ function buildLine(i, first, last) {
       label.setAttribute('autocorrect', 'off');
       label.setAttribute('autocapitalize', 'off');
       label.setAttribute('aria-label', `Text above line ${i + 1}`);
+      sizeText(label);   // room for the hint while it is empty
     }
     const line = document.createElement('div');
     line.className = 'line';
@@ -2111,10 +2366,18 @@ function buildLine(i, first, last) {
       '<span class="ask" role="alertdialog" aria-label="Delete this line?"><span>Delete this line?</span>' +
       '<button type="button" class="no" data-act="del-no" title="Keep the line">Cancel</button>' +
       '<button type="button" class="yes" data-act="del-yes" title="Delete the line">Delete</button></span>';
-    line.append(rows, tools, grow, trash);
-    root.append(chart ? chart.root : label, line);
+    // A line too wide for the sheet scrolls sideways in here, its text with
+    // it, and the buttons on either side of it stay where they are.
+    const scroll = document.createElement('div');
+    scroll.className = 'scroll';
+    const wide = document.createElement('div');
+    wide.className = 'wide';
+    wide.append(chart ? chart.root : label, rows);
+    scroll.append(wide);
+    line.append(scroll, tools, grow, trash);
+    root.append(line);
     into.append(root);
-    return { root, label, chart, rows, more: grow.querySelector('[data-act="more"]'), less: grow.querySelector('[data-act="less"]'), html: '' };
+    return { root, label, chart, rows, scroll, more: grow.querySelector('[data-act="more"]'), less: grow.querySelector('[data-act="less"]'), html: '' };
   }
 }
 
@@ -2174,8 +2437,12 @@ function adoptText() {
   });
   state.below = fresh.below;
   state.notes = fresh.notes;
-  if (fresh.capo !== state.capo) {   // a capo line typed at the very top of the page: it is the setting now
+  // A capo line typed at the very top of the page is the setting now. So is a
+  // tuning line typed there, on a page with no tab lines for it to change.
+  const retuned = !state.systems.length && fresh.tuning.join(' ') !== state.tuning.join(' ');
+  if (fresh.capo !== state.capo || retuned) {
     state.capo = fresh.capo;
+    if (retuned) state.tuning = fresh.tuning;
     syncControls();
   }
   picked = null;
@@ -2214,13 +2481,28 @@ function showSection(sec, index = 0, typing = true) {
 
 const newChart = () => ({ text: '[Verse]\n' });
 
-// A new chord chart section goes right below line i.
+// Where a new block that starts with a heading can go: place `at` on the page,
+// or the nearest place below it that has no tab line before the next heading.
+// A heading takes the tab lines under it for its section. So a new one put
+// between a heading and its lines, or among the lines of a section, would take
+// them away from the section they are in. It goes below those lines instead.
+function clearOfLines(seq, at) {
+  const heads = item => (item.sec ? item.sec.text : item.sys.label).split('\n').some(line => SECTION.test(line));
+  let to = at;
+  for (let k = at; k < seq.length && !heads(seq[k]); k++) {
+    if (seq[k].sys) to = k + 1;
+  }
+  return to;
+}
+
+// A new chord chart section goes below line i: right below it, or below the
+// rest of the lines of its section.
 function addChart(i) {
   snapshot();
   const sec = newChart();
-  const next = state.systems[i + 1];
-  if (next) next.above.unshift(sec);
-  else state.below.unshift(sec);
+  const seq = sequence();
+  seq.splice(clearOfLines(seq, seq.findIndex(item => item.sys === state.systems[i]) + 1), 0, { sec });
+  setSequence(seq);
   showSection(sec, Infinity);
 }
 
@@ -2245,10 +2527,12 @@ function addPart(after, atEnd = false) {
     after = sequence().length - 1;
   }
   const seq = sequence();
-  const near = seq.slice(0, after + 1).reverse().find(x => x.sys) || seq.slice(after + 1).find(x => x.sys);
+  // Below a block, that is below the tab lines its heading has under it, and not between the heading and them.
+  const at = seq[after] && seq[after].sec ? clearOfLines(seq, after + 1) : after + 1;
+  const near = seq.slice(0, at).reverse().find(x => x.sys) || seq.slice(at).find(x => x.sys);
   const head = { text: '[Section]' };
   const line = newSystem(near ? near.sys : null);
-  seq.splice(after + 1, 0, { sec: head }, { sys: line });
+  seq.splice(at, 0, { sec: head }, { sys: line });
   setSequence(seq);
   cur.s = state.systems.indexOf(line);
   cur.c = startCol(line.cols);
@@ -2272,13 +2556,14 @@ function openAddMenu(btn) {
   const sec = btn.closest('.sec');
   addFor = sec ? { btn, q: Number(sec.dataset.q) } : { btn, i: Number(btn.closest('.sys').dataset.s) };
   btn.setAttribute('aria-expanded', 'true');
-  menu.querySelector('small').textContent = keys('Shift Enter');
+  menu.querySelector('small').textContent = sec ? '' : keys('Shift Enter');   // those keys add below the cursor's tab line, so only a line's menu names them
   menu.hidden = false;
   const from = btn.getBoundingClientRect();
   const box = menu.getBoundingClientRect();
   let left = from.right + 6;
   let top = from.top - 4;
-  if (left + box.width > innerWidth - 8) {   // no room beside the button, so it goes under it
+  // Beside a block the plus has other buttons to its right, so the menu goes under it. So it does where there is no room beside the button.
+  if (sec || left + box.width > innerWidth - 8) {
     left = Math.max(8, Math.min(from.left, innerWidth - box.width - 8));
     top = from.bottom + 4;
   }
@@ -2332,11 +2617,12 @@ function sectionAct(q, act, typing = true) {
     [seq[q], seq[to]] = [seq[to], seq[q]];
   } else if (act === 'copy') {
     show = { text: item.sec.text };
-    seq.splice(q + 1, 0, { sec: show });
+    const heads = show.text.split('\n').some(line => SECTION.test(line));
+    seq.splice(heads ? clearOfLines(seq, q + 1) : q + 1, 0, { sec: show });
   } else if (act === 'chart') {
     show = newChart();
     caret = Infinity;
-    seq.splice(q + 1, 0, { sec: show });
+    seq.splice(clearOfLines(seq, q + 1), 0, { sec: show });
   } else if (act === 'add') {
     const near = seq.slice(0, q).reverse().find(x => x.sys) || seq.slice(q).find(x => x.sys);
     line = newSystem(near ? near.sys : null);
@@ -2347,6 +2633,7 @@ function sectionAct(q, act, typing = true) {
     seq.splice(q, 1);
   }
   setSequence(seq);
+  if (act === 'del') ensureLine();
   if (line) {
     cur.s = state.systems.indexOf(line);
     cur.c = startCol(line.cols);
@@ -2385,16 +2672,28 @@ function render() {
       b.rows.innerHTML = html;
       b.html = html;
     }
-    if (!b.chart) setText(b.label, sys.label);
-    else if (b.chart.shown() !== sys.label) b.chart.load(sys.label);
+    if (!b.chart) {
+      setText(b.label, sys.label);
+      if (document.activeElement !== b.label) b.label.classList.toggle('chords', chordNames(sys.label));
+    } else if (b.chart.shown() !== sys.label) b.chart.load(sys.label);
     b.root.classList.toggle('active', i === cur.s && !picked);   // only the selected line or section shows its buttons
-    b.more.disabled = lineWidth(sys.cols) + 1 + newMeasureWidth(sys) > MAX_WIDTH;
+    b.more.disabled = !sysEmpty(sys) && lineWidth(sys.cols) + 1 + newMeasureWidth(sys) > MAX_WIDTH;
     b.less.disabled = !sys.cols.some(isBar);   // a line's only measure stays
   });
+  // How tall the strings are and how wide their names, for the buttons beside
+  // a line and for keeping the cursor clear of the names on a wide one.
+  sheet.style.setProperty('--rows-h', `${state.tuning.length * 22}px`);
+  sheet.style.setProperty('--name-w', `${(labelWidth(state) + state.sep.length + 1) * charWidth()}px`);
+  const on = !picked && built[cur.s];
+  if (on) on.root.style.setProperty('--sb', `${on.scroll.offsetHeight - on.scroll.clientHeight}px`);   // its scroll bar, when it shows one
+  // With a block selected, or the typing in a text box, the tab cursor is only outlined: one thing at a time looks live.
+  sheet.classList.toggle('idle', Boolean(picked) || isField(document.activeElement));
   if (!tail.chart) setText(tail.plain, state.notes);
   else if (tail.chart.shown() !== state.notes) tail.chart.load(state.notes);
   $('undo').disabled = !undoStack.length;
   $('redo').disabled = !redoStack.length;
+  const capo = $('capo');
+  if (document.activeElement !== capo) capo.value = playSettings().capo;   // an undo, or a capo line typed into the text, may just have changed it
   const width = $('width');
   if (document.activeElement !== width) width.value = state.systems.length ? state.systems[cur.s].width : '';
   width.disabled = !state.systems.length || !sysEmpty(state.systems[cur.s]);   // only a blank line's width is anyone's to set
@@ -2410,6 +2709,7 @@ function render() {
 
 function syncControls() {
   const set = (el, v) => { if (document.activeElement !== el) el.value = v; };
+  document.title = current ? `${current} · Tab Writer` : 'Tab Writer';   // so the browser's own tab says which song this is
   set($('title'), current);
   set($('tuning'), state.tuning.join(' '));
   set($('step'), state.step);
@@ -2431,17 +2731,24 @@ function commit(scroll = true) {
   render();
   queueSave();
   if (scroll) {
+    // The whole of the cursor's line comes into view, every string of it, and
+    // then the cursor within the line when it is a wide one.
     const el = sheet.querySelector('.cur');
+    const line = el && el.closest('.sys');
+    if (line) line.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (el) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 }
 
 /* ---------- undo ---------- */
 
+let snapped = false;   // whether the key being handled has its undo point yet
+
 function snapshot() {
   undoStack.push(JSON.stringify({ state, cur }));
   if (undoStack.length > 300) undoStack.shift();
   redoStack.length = 0;
+  snapped = true;
 }
 
 function restore(json) {
@@ -2480,6 +2787,7 @@ function rightOne() {
   if (cur.c + 1 < cols().length) { cur.c++; return true; }
   if (cur.s + 1 < state.systems.length) { cur.s++; cur.c = 0; return true; }
   if (sysEmpty(state.systems[cur.s])) return false;
+  if (!snapped) snapshot();   // so that undo takes the new line away again, and nothing else with it
   state.systems.push(newSystem(state.systems[cur.s]));   // writing past the end starts a new line
   cur.s++;
   cur.c = 0;
@@ -2579,6 +2887,7 @@ function stepBy(dir) {
       } else {
         if (cur.s + 1 >= state.systems.length) {
           if (sysEmpty(state.systems[cur.s])) { cur = home; return; }
+          if (!snapped) snapshot();   // so that undo takes the new line away again, and nothing else with it
           state.systems.push(newSystem(state.systems[cur.s]));   // writing past the end starts a new line
         }
         cur.s++;
@@ -2781,9 +3090,24 @@ function measureRound(list, c) {
 // in characters from the start of its measure. The same rule as in stopsIn.
 const stepAfter = (from, to, n) => (to - from > 1 ? Math.max(from + n, to - 1 + Math.min(n, 2)) : from + n);
 
+// An r standing on its own is a rest: it holds a note position, and nothing
+// sounds there. Written right after a fret, as in 7b9r7, an r is a mark, the
+// release of a bend.
+const isRest = (list, c, r) => {
+  const cell = i => (i >= 0 && i < list.length && !isBar(list[i]) ? list[i][r] : '');
+  return /^[rR]$/.test(cell(c)) && cell(c - 1) === '';
+};
+
+// The fret at this place is the one a bend goes up to, as the 9 in 7b9.
+const bentTo = at => {
+  const list = state.systems[at.s].cols;
+  const cell = i => (i >= 0 && i < list.length && !isBar(list[i]) ? list[i][at.r] : '');
+  return /^\d+$/.test(cell(at.c)) && /^[bB^]$/.test(cell(at.c - 1));
+};
+
 const holdsNote = () => {
   const col = cols()[cur.c];
-  return !isBar(col) && /^(\d+|[xX])$/.test(col[cur.r]);
+  return !isBar(col) && (/^(\d+|[xX])$/.test(col[cur.r]) || isRest(cols(), cur.c, cur.r));
 };
 
 // Find the place for a new note typed at the cursor, move the cursor there,
@@ -2945,7 +3269,11 @@ const ENDERS = new Set(['~', ')', '>', ']', '}', '*', '.', '=']);
 
 function typeSymbol(ch, was, last) {
   snapshot();
-  const isNote = ch === 'x' || ch === 'X';   // a muted note takes a position like a fret does
+  // A muted note takes a position like a fret does, and so does a rest. An r
+  // typed straight after the fret a bend goes up to is that bend's release,
+  // which is a mark like any other.
+  const bent = (ch === 'r' || ch === 'R') && bentTo(last && last.kind === 'digit' ? last : cur);
+  const isNote = ch === 'x' || ch === 'X' || ((ch === 'r' || ch === 'R') && !bent);
   const under = () => {
     const col = cols()[cur.c];
     return isBar(col) ? '' : col[cur.r];
@@ -3130,6 +3458,15 @@ function removeLine(i) {
     else state.notes = gone.label + (state.notes ? '\n\n' + state.notes : '');
   }
   if (cur.s > i) cur.s--;
+  ensureLine();
+}
+
+// A page with nothing at all left on it starts again with a blank tab line,
+// the same as an empty tab file does when it is opened.
+function ensureLine() {
+  if (state.systems.length || state.below.some(sec => sec.text.trim()) || state.notes.trim()) return;
+  state.systems.push(newSystem());
+  cur = { s: 0, c: startCol(state.systems[0].cols), r: 0 };
 }
 
 /* ---------- adding and removing measures ---------- */
@@ -3161,6 +3498,16 @@ function newMeasureWidth(sys) {
 // A bar line and a blank measure go on the end of the line.
 function addMeasure(i) {
   const sys = state.systems[i];
+  if (sysEmpty(sys)) {
+    // A blank line is one empty measure as wide as the line. Its second
+    // measure comes from dividing it in two, so the line stays the width it
+    // was and does not grow to twice that, off the edge of the sheet.
+    if (sys.cols.length < 3) return false;
+    snapshot();
+    sys.cols[Math.floor(sys.cols.length / 2)] = '|';
+    sys.width = lineWidth(sys.cols);
+    return true;
+  }
   const w = newMeasureWidth(sys);
   if (lineWidth(sys.cols) + 1 + w > MAX_WIDTH) return false;
   snapshot();
@@ -3334,11 +3681,23 @@ function respace(from, to) {
   });
 }
 
+// The way back from a change of step cannot always be worked out from the
+// notes alone: at step 1 two notes still keep a dash between them, so going
+// from 2 to 1 and back to 2 would spread them twice as far apart. So the tab
+// as it was before the last change of step is kept, and a change straight
+// back to that step puts exactly that back, as long as nothing else has been
+// changed in between.
+let stepBack = null;   // { step, systems, after }
+
 function applyStep(value) {
   const step = clamp(parseInt(value, 10) || state.step, 1, 16);
-  if (step !== state.step) {
+  const from = state.step;
+  let was = null;
+  if (step !== from) {
     snapshot();
-    respace(state.step, step);
+    was = JSON.stringify(state.systems);
+    if (stepBack && stepBack.step === step && stepBack.after === toText()) state.systems = JSON.parse(stepBack.systems);
+    else respace(from, step);
     state.step = step;
     prefs.step = step;
     savePrefs();
@@ -3347,13 +3706,36 @@ function applyStep(value) {
   }
   syncControls();
   commit(false);
+  if (was) stepBack = { step: from, systems: was, after: toText() };
+}
+
+// Can a tab with these string names be read back from its file? The names are
+// what marks a row of tab there, so each has to be a note name. How many there
+// are is in the file's tuning line, so a tuning whose names repeat, such as
+// D A D D A D, reads back like any other.
+function tuningReads(labels) {
+  if (labels.length < 3 || labels.length > 12 || !labels.every(t => STRING_NAME.test(t))) return false;
+  return [1, 2, 3].every(n => {
+    const doc = emptyDoc(state.step);
+    doc.tuning = labels;
+    doc.sep = state.sep;
+    doc.systems = Array.from({ length: n }, () => ({ above: [], label: '', width: 8, cols: makeCols(8, labels.length) }));
+    const back = fromText(toText(doc));
+    return back.systems.length === n && back.tuning.join(' ') === labels.join(' ');
+  });
 }
 
 function applyTuning(text) {
   let labels = text.trim().split(/[\s,]+/).filter(Boolean);
-  if (labels.length === 1 && labels[0].length > 3) labels = labels[0].match(/[A-Ga-g][#b]?/g) || labels;
-  labels = labels.slice(0, 12).map(t => t.slice(0, 4));
+  // Names run together, as in EADGBE.
+  if (labels.length === 1 && /^(?:[A-Ga-g][#b]?){3,}$/.test(labels[0])) labels = labels[0].match(/[A-Ga-g][#b]?/g);
   if (!labels.length || labels.join(' ') === state.tuning.join(' ')) { syncControls(); return; }
+  if (!tuningReads(labels)) {
+    // The tab is left as it was, and the box goes back to the tuning it has.
+    toast('Tuning takes 3 to 12 note names, high string first, such as e B G D A E. It was not changed.');
+    syncControls();
+    return;
+  }
   snapshot();
   const n = labels.length;
   const old = state.tuning.length;
@@ -3413,25 +3795,20 @@ function openPitches() {
   });
 }
 
-function capoFromText() {
-  const text = allText();
-  const m = /\bcapo\b\D{0,12}?(\d{1,2})/i.exec(text);
-  return m ? clamp(Number(m[1]), 0, 12) : 0;
-}
-
+// The capo is the one the Capo box shows, which is the file's capo line. A
+// "Capo 2" in the tab's own text is text and changes nothing.
 function playSettings() {
   const saved = prefs.play[current] || {};
   return {
     tempo: clamp(Math.round(Number(saved.tempo)) || 100, 30, 300),
     unit: [1, 0.5, 0.25].includes(Number(saved.unit)) ? Number(saved.unit) : 1,
-    capo: Number.isInteger(state.capo) ? clamp(state.capo, 0, 12) : capoFromText(),
+    capo: Number.isInteger(state.capo) ? clamp(state.capo, 0, 12) : 0,
   };
 }
 
 // The Capo box. The capo is kept in the tab's file, and changing it can be undone like any other change.
 function setCapo(n) {
-  // No capo, on a tab whose text does not say otherwise, needs no line in the file.
-  const value = n === 0 && capoFromText() === 0 ? null : n;
+  const value = n === 0 ? null : n;   // no capo needs no line in the file
   if (value !== state.capo) {
     snapshot();
     state.capo = value;
@@ -3596,8 +3973,7 @@ function showPlayButtons() {
     btn.classList.toggle('on', on);
     btn.title = on ? 'Stop' : `Play this section from its start. ${keys('Ctrl Enter')} plays from the cursor instead.`;
     btn.setAttribute('aria-label', on ? 'Stop playing' : 'Play this section');
-  }
-}
+  }}
 
 // Stop at once, or (when the tab has simply reached its end) let the last notes ring out.
 function stopPlayback(reachedEnd) {
@@ -3643,6 +4019,7 @@ function followPlayback() {
 // (fromCursor) from the measure the cursor is in.
 function startPlayback(k, fromCursor) {
   stopPlayback();
+  hushPreview();
   const part = songSections()[k];
   if (!part || !part.lines.length) return;
   const { tempo, unit, capo } = playSettings();
@@ -3710,6 +4087,57 @@ function togglePlayback() {
   if (k >= 0) startPlayback(k, true);
 }
 
+// The notes at the cursor, sounded together: every fret written in the column
+// the cursor is in, on whichever strings have one. It is for hearing a note or
+// a chord the moment it is typed, so it is no part of Play: nothing moves, and
+// asking again plucks again. It has a key (Alt Enter) and no button.
+let preview = [];   // what the last such pluck left ringing
+
+function hushPreview() {
+  if (!preview.length) return;
+  const now = audio.ctx.currentTime;
+  for (const { source, level } of preview) {
+    level.gain.cancelScheduledValues(now);
+    level.gain.setTargetAtTime(0, now, 0.03);
+    try { source.stop(now + 0.25); } catch (err) { /* already finished */ }
+  }
+  preview = [];
+}
+
+function playColumn() {
+  stopPlayback();
+  const sys = state.systems[cur.s];
+  const col = sys && sys.cols[cur.c];
+  if (!col) return;
+  const open = openPitches();
+  const { capo } = playSettings();
+  const notes = [];
+  col.forEach((v, r) => {
+    if (/^\d+$/.test(v)) notes.push({ r, midi: open[r] + Number(v) + capo });
+  });
+  if (!notes.length) {
+    say('No notes at the cursor');
+    return;
+  }
+  const { ctx, out } = audioOut();
+  ctx.resume();
+  hushPreview();
+  const startAt = ctx.currentTime + 0.03;
+  // Low string first, a few milliseconds apart, as in Play.
+  notes.sort((p, q) => q.r - p.r).forEach((note, i) => {
+    const { buffer, speed } = pluckSound(note.midi);
+    const source = ctx.createBufferSource();
+    const level = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = speed;
+    level.gain.value = 0.85;
+    source.connect(level);
+    level.connect(out);
+    source.start(startAt + i * 0.012);
+    preview.push({ source, level });
+  });
+}
+
 // A section's own button: play it from its start, or stop it if it is the one playing.
 function playSection(k) {
   const same = playing && playing.part === k;
@@ -3722,9 +4150,9 @@ function playSection(k) {
 // What Download and Copy hand over: the tab's text with its name, tuning and
 // capo written at the top, so the tab does not have to say them itself. The
 // tuning is written low string first, the way tunings usually are. The file
-// kept in the tabs folder does not have this heading: there the name is the
-// file's name, the tuning is the letters at the start of each string, and
-// the capo, when one is set, is a line of its own at the very top.
+// kept in the tabs folder starts with the same tuning and capo lines, written
+// by toText(). It has no name line, since there the name is the file's name,
+// and no capo line when no capo is set.
 function exportText() {
   const capo = playSettings().capo;
   const head = [
@@ -3784,11 +4212,21 @@ function fieldUndoPoint(el) {
   }
 }
 
+// A button says what it has just done for a moment. It keeps the width it
+// had, so the buttons beside it stay where they are.
 function flash(btn, text) {
-  if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+  if (!btn.dataset.label) {
+    btn.dataset.label = btn.textContent;
+    btn.style.width = btn.getBoundingClientRect().width + 'px';
+    btn.style.paddingLeft = btn.style.paddingRight = '0';
+  }
   btn.textContent = text;
   clearTimeout(btn.flashTimer);
-  btn.flashTimer = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1600);
+  btn.flashTimer = setTimeout(() => {
+    btn.textContent = btn.dataset.label;
+    btn.style.width = btn.style.paddingLeft = btn.style.paddingRight = '';
+    delete btn.dataset.label;
+  }, 1600);
 }
 
 /* ---------- two spaces stay two spaces ----------
@@ -3833,9 +4271,10 @@ document.addEventListener('input', e => {
 
 const EDIT_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', 'Home', 'End', 'Backspace', 'Delete']);
 
-document.addEventListener('focusout', () => {
+document.addEventListener('focusout', e => {
   editing = null;
-  sheet.classList.remove('idle');
+  sheet.classList.toggle('idle', Boolean(picked));
+  if (e.target.classList && e.target.classList.contains('lbl')) e.target.classList.toggle('chords', chordNames(e.target.value));
   // Once the typing has moved off the text altogether, see whether any of it became a chord chart, or stopped being one.
   setTimeout(() => {
     const on = document.activeElement;
@@ -3844,7 +4283,7 @@ document.addEventListener('focusout', () => {
 });
 document.addEventListener('focusin', e => {
   pending = null;
-  sheet.classList.toggle('idle', isField(document.activeElement));
+  sheet.classList.toggle('idle', Boolean(picked) || isField(document.activeElement));
   if (!e.target.closest) return;
   // Clicking into a text section selects it.
   const sec = e.target.closest('.sec');
@@ -3873,10 +4312,39 @@ sheet.addEventListener('mousedown', e => {
   if (e.target.closest('.tool, .ask button')) e.preventDefault();
 });
 
+// Undo and redo from inside a text box. The box takes back its own typing
+// first, as text boxes do. Once it has none left to take back, the same keys
+// undo and redo the tab, as they do everywhere else on the page.
+let fieldChanged = false;   // whether the text box changed anything at the last undo or redo key
+document.addEventListener('input', () => { fieldChanged = true; }, true);
+function undoFromField(box, back) {
+  fieldChanged = false;
+  setTimeout(() => {
+    if (fieldChanged) return;   // the box took back, or put back, typing of its own
+    const stack = back ? undoStack : redoStack;
+    // Typing the box has itself just taken back leaves an undo point that is the tab as it is now. It is skipped.
+    const now = JSON.stringify(state);
+    while (stack.length && JSON.stringify(JSON.parse(stack[stack.length - 1]).state) === now) stack.pop();
+    if (!stack.length) return;
+    if (box.closest('.sheet')) blurActive();   // the page is drawn again, and the box with it
+    if (back) undo(); else redo();
+  }, 0);
+}
+
 document.addEventListener('keydown', e => {
-  if (!ready || e.isComposing || isField(e.target) || $('confirm').open) return;   // while the delete box is up, no key reaches the tab
+  if (!ready || e.isComposing || $('confirm').open) return;   // while the delete box is up, no key reaches the tab
   const k = e.key;
   const altGr = e.getModifierState && e.getModifierState('AltGraph');
+  if (isField(e.target)) {
+    // In a text box the keys are the box's own, apart from save, play, and undo once the box has nothing left to undo.
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || altGr) return;
+    const l = k.toLowerCase();
+    if (l === 's') { e.preventDefault(); saveNow(); download(); }
+    else if (k === 'Enter') { e.preventDefault(); togglePlayback(); }
+    else if (l === 'z') undoFromField(e.target, !e.shiftKey);
+    else if (l === 'y') undoFromField(e.target, false);
+    return;
+  }
   if ((e.metaKey || e.ctrlKey) && !altGr) {
     const l = k.toLowerCase();
     if (l === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
@@ -3885,8 +4353,10 @@ document.addEventListener('keydown', e => {
     else if (k === 'Enter') { e.preventDefault(); togglePlayback(); }
     return;
   }
+  // Alt Enter sounds the notes at the cursor. It is not typing, so a 12 or a 5h7 in progress goes on after it.
+  if (e.altKey && !altGr && k === 'Enter') { e.preventDefault(); playColumn(); return; }
   if (e.target instanceof HTMLElement && e.target.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) return;
-  if (k === 'Escape' && playing) stopPlayback();
+  if (k === 'Escape') { if (playing) stopPlayback(); hushPreview(); }
   // With a text section selected and the typing not in it, the keys that move and copy a line do the same to the section.
   if (picked && e.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) {
     e.preventDefault();
@@ -3903,6 +4373,7 @@ document.addEventListener('keydown', e => {
 
   const prev = pending;
   pending = null;
+  snapped = false;
   clearTimeout(joinTimer);
   const here = prev && !prev.moved && prev.s === cur.s && prev.c === cur.c && prev.r === cur.r;
   const gone = Boolean(here && prev.kind === 'gone');   // Backspace has just taken the note out from under the cursor
@@ -4020,7 +4491,8 @@ sheet.addEventListener('click', e => {
       stopAsking();
       editor.focus();
     } else {
-      sectionAct(Number(sec.dataset.q), act === 'del-yes' ? 'del' : act);
+      // After a move or a copy the block is selected and the keys are the tab's again, as after moving a line.
+      sectionAct(Number(sec.dataset.q), act === 'del-yes' ? 'del' : act, !['up', 'down', 'copy'].includes(act));
     }
     return;
   }
@@ -4077,9 +4549,22 @@ for (const id of ['auto', 'insert']) {
     render();
   });
 }
-for (const id of ['title', 'tuning', 'step', 'width']) {
-  $(id).addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); }
+// In the boxes at the top, Enter keeps what was typed and Escape puts back
+// what the box held when the typing went into it. Both hand the keys back to
+// the tab.
+for (const id of ['title', 'tuning', 'step', 'width', 'tempo', 'capo']) {
+  const box = $(id);
+  let was = box.value;
+  box.addEventListener('focus', () => { was = box.value; });
+  box.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    e.preventDefault();
+    if (e.key === 'Escape' && box.value !== was) {
+      box.value = was;
+      // The arrows of a number box change the tab as they go, so the tab is put back too.
+      box.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    box.blur();
   });
 }
 
@@ -4261,16 +4746,16 @@ const onClick = (id, fn) => $(id).addEventListener('click', e => { fn(e.currentT
 $('tempo').addEventListener('change', e => setPlaySetting('tempo', clamp(Math.round(Number(e.target.value)) || playSettings().tempo, 30, 300)));
 $('capo').addEventListener('change', e => setCapo(clamp(Math.round(Number(e.target.value)) || 0, 0, 12)));
 $('unit').addEventListener('change', e => { setPlaySetting('unit', Number(e.target.value)); e.target.blur(); });
-for (const id of ['tempo', 'capo']) {
-  $(id).addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.target.blur(); }
-  });
-}
 onClick('undo', undo);
 onClick('redo', redo);
 onClick('download', download);
-onClick('copy', async btn => flash(btn, (await copyText()) ? 'Copied' : 'Copy failed'));
-onClick('new', () => run(() => createTab('Untitled', toText(emptyDoc(prefs.step)))));
+onClick('copy', async btn => flash(btn, (await copyText()) ? 'Copied' : 'Failed'));
+// A new tab is called Untitled, so its name is what gets typed first: the name box is ready, with the name selected.
+onClick('new', () => run(async () => {
+  await createTab('Untitled', toText(emptyDoc(prefs.step)));
+  $('title').focus();
+  $('title').select();
+}));
 // Delete tab never deletes on its own. It opens a box that shows the tab's
 // name and asks for it to be typed. The box's Delete button, and Enter, do
 // nothing until what was typed is that name exactly, capitals included.
@@ -4385,6 +4870,13 @@ const onMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 document.querySelectorAll('.k-mod').forEach(el => { el.textContent = onMac ? '⌘' : 'Ctrl'; });
 document.querySelectorAll('.k-alt').forEach(el => { el.textContent = onMac ? '⌥' : 'Alt'; });
 document.querySelectorAll('.k-shift').forEach(el => { el.textContent = onMac ? '⇧' : 'Shift'; });
+// A Mac's keyboard calls Backspace "delete", and has Home, End and Delete only with fn held down.
+if (onMac) {
+  document.querySelectorAll('.k-back').forEach(el => { el.textContent = 'delete'; });
+  document.querySelectorAll('.k-del').forEach(el => { el.innerHTML = 'Add <kbd>fn</kbd> to blank in place.'; });
+  document.querySelectorAll('.k-ends').forEach(el => { el.innerHTML = '<kbd>fn</kbd> <kbd>←</kbd> <kbd>→</kbd>'; });
+  document.querySelectorAll('.k-redo').forEach(el => el.remove());
+}
 // Tooltips name the key that does the same as the button.
 for (const [id, shortcut] of [['undo', 'Ctrl Z'], ['redo', 'Shift Ctrl Z'], ['download', 'Ctrl S']]) {
   $(id).title += ` (${keys(shortcut)})`;
