@@ -1484,7 +1484,7 @@ function queueSave() {
   if (!ready) return;
   clearTimeout(saveTimer);
   if (toText() === savedText) return;
-  warnDemo();
+  warnPublished();
   setStatus('Saving…');
   saveTimer = setTimeout(saveNow, SAVE_MS);
 }
@@ -1665,6 +1665,7 @@ async function renameTab(wanted) {
   try {
     await saveNow();
     await files.rename(current, name);
+    letGo(current);
     if (prefs.play[current]) {
       prefs.play[name] = prefs.play[current];
       delete prefs.play[current];
@@ -4855,7 +4856,7 @@ const typedIt = () => doomed !== null && $('confirm-name').value.trim().normaliz
 
 function askDelete() {
   if (!ready || confirmBox.open) return;
-  if (isDemo(current)) {
+  if (isPublished(current)) {
     toast('This song comes with the page, so it cannot be deleted.');
     return;
   }
@@ -4975,37 +4976,95 @@ for (const [id, shortcut] of [['undo', 'Ctrl Z'], ['redo', 'Shift Ctrl Z'], ['do
   $(id).title += ` (${keys(shortcut)})`;
 }
 
-// The hosted page comes with one song, the file in ./demo, so that a first
-// visit shows a finished tab and not an empty one. The song is the page's
-// own: every time the page opens, the published file is read again and takes
-// the place of the copy in this browser. So it is always in the list and
-// always as published, whatever was done to it here, and it cannot be
-// deleted. Renamed, the copy is the visitor's to keep, and the song is back
-// beside it at the next visit.
-const DEMO = { name: 'Her Garden - Sour Widows', tempo: 137 };
-const DEMO_KEY = 'tabwriter.demo';   // set once this browser has been shown the song
-const DEMO_WAIT = 4000;              // ms to wait for the file before opening with the copy already here
+// The hosted page comes with songs: the files in ./tabs, which are the same
+// ones the app on a computer keeps there, named in ./tabs/index.json. They
+// are the page's own. Every time the page opens, the published files are read
+// again and take the place of the copies in this browser. So each song is
+// always in the list and always as published, whatever was done to it here,
+// and it cannot be deleted. One that is no longer published goes from here
+// too. Renamed, a copy is the visitor's to keep, and the song is back beside
+// it at the next visit.
+const DEMO = { name: 'Her Garden - Sour Widows', tempo: 137 };   // the song a first visit opens, at its own tempo
+const DEMO_KEY = 'tabwriter.demo';             // set by the page when that was its one song
+const PUBLISHED_KEY = 'tabwriter.published';   // the names of the songs this browser has from the page
+const PUBLISHED_WAIT = 4000;                   // ms to wait for the files before opening with the copies already here
 
 let hosted = false;   // the page is on the web, with no server of its own behind it
-const isDemo = name => hosted && files === browserFiles && name === DEMO.name;
+let published = new Set();   // the tabs in this browser that are the page's songs
+const setAside = [];   // [name, new name] of each tab that made way for a song, to say so once the page is open
+const isPublished = name => hosted && files === browserFiles && published.has(name);
 
-// Gives the tab's name on a browser's first visit, for opening it then.
-async function loadDemo() {
-  const giveUp = new AbortController();
-  const timer = setTimeout(() => giveUp.abort(), DEMO_WAIT);
+function publishedBefore() {
   try {
-    // 'no-cache' asks the server every time, so a reload shows a newly published file at once.
-    const res = await fetch('demo/' + q(DEMO.name) + '.txt', { cache: 'no-cache', signal: giveUp.signal });
-    if (!res.ok) return '';
-    // Read the way an uploaded file is, so a copy made with Download .txt can be published as it is.
-    const text = fromExport((await res.text()).replace(/\r\n?/g, '\n'));
-    const here = await browserFiles.read(DEMO.name).catch(() => null);
-    if (here !== text) await browserFiles.write(DEMO.name, text);
-    prefs.play[DEMO.name] = { tempo: DEMO.tempo, ...(prefs.play[DEMO.name] || {}) };
+    const kept = JSON.parse(localStorage.getItem(PUBLISHED_KEY));
+    if (Array.isArray(kept)) return kept.filter(name => typeof name === 'string');
+  } catch (err) { /* nothing kept yet */ }
+  return localStorage.getItem(DEMO_KEY) ? [DEMO.name] : [];
+}
+
+function keepPublished() {
+  try { localStorage.setItem(PUBLISHED_KEY, JSON.stringify([...published])); } catch (err) { /* storage unavailable */ }
+}
+
+// A song renamed here is the visitor's own copy from then on. A tab that is
+// later given the song's old name is the visitor's too, and is not written over.
+function letGo(name) {
+  if (published.delete(name)) keepPublished();
+}
+
+// Gives the name of the tab to open on a browser's first visit.
+async function loadPublished() {
+  const firstVisit = localStorage.getItem(PUBLISHED_KEY) === null && !localStorage.getItem(DEMO_KEY);
+  const before = publishedBefore();
+  published = new Set(before);   // how it stands if the files cannot be reached
+  const giveUp = new AbortController();
+  const timer = setTimeout(() => giveUp.abort(), PUBLISHED_WAIT);
+  // 'no-cache' asks the server every time, so a reload shows a newly published file at once.
+  const get = path => fetch(path, { cache: 'no-cache', signal: giveUp.signal });
+  try {
+    const list = await get('tabs/index.json');
+    if (!list.ok) return '';
+    const said = (await list.json()).tabs;
+    if (!Array.isArray(said)) return '';
+    const listed = [...new Set(said)].filter(name => typeof name === 'string' && name && !/^\.|[\\/\u0000-\u001f]/.test(name));
+    const texts = await Promise.all(listed.map(async name => {
+      const res = await get('tabs/' + q(name) + '.txt');
+      // Read the way an uploaded file is, so a copy made with Download .txt can be published as it is.
+      return res.ok ? fromExport((await res.text()).replace(/\r\n?/g, '\n')) : null;
+    }));
+    // Nothing in this browser is changed until every file is in hand.
+    names = await browserFiles.list();
+    for (const [i, name] of listed.entries()) {
+      const text = texts[i];
+      if (text === null) continue;   // on the list, but its file is not published: as it was
+      const here = await browserFiles.read(name).catch(() => null);
+      if (here !== null && here !== text && !before.includes(name)) {
+        // The song is new to this browser, and a tab of the visitor's own has
+        // its name. That tab keeps its work under another name.
+        const aside = uniqueName(name);
+        await browserFiles.rename(name, aside);
+        names.push(aside);
+        if (prefs.play[name]) {
+          prefs.play[aside] = prefs.play[name];
+          delete prefs.play[name];
+        }
+        if (prefs.last === name) prefs.last = aside;
+        setAside.push([name, aside]);
+      }
+      if (here !== text) await browserFiles.write(name, text);
+      published.add(name);
+    }
+    for (const name of before) {
+      if (listed.includes(name)) continue;
+      await browserFiles.remove(name);   // no longer published
+      published.delete(name);
+      delete prefs.play[name];
+    }
+    if (published.has(DEMO.name)) prefs.play[DEMO.name] = { tempo: DEMO.tempo, ...(prefs.play[DEMO.name] || {}) };
     savePrefs();
-    if (localStorage.getItem(DEMO_KEY)) return '';
-    localStorage.setItem(DEMO_KEY, JSON.stringify({ name: DEMO.name }));
-    return DEMO.name;
+    keepPublished();
+    if (!firstVisit) return '';
+    return published.has(DEMO.name) ? DEMO.name : listed.find(name => published.has(name)) || '';
   } catch (err) {
     return '';   // not reachable: the page opens with what this browser has
   } finally {
@@ -5013,12 +5072,12 @@ async function loadDemo() {
   }
 }
 
-// Changes made to the song here last until the next visit. That is said
-// once, at the first one.
-let demoWarned = false;
-function warnDemo() {
-  if (demoWarned || !isDemo(current)) return;
-  demoWarned = true;
+// Changes made to a song here last until the next visit. That is said once,
+// at the first one.
+let publishedWarned = false;
+function warnPublished() {
+  if (publishedWarned || !isPublished(current)) return;
+  publishedWarned = true;
   toast('This song comes with the page and goes back to the published copy when the page reloads. Rename it to keep your changes.', { ms: 9000 });
 }
 
@@ -5033,12 +5092,12 @@ async function start() {
       files = serverFiles;
     } catch (err) { /* no server behind this page */ }
   }
-  let demo = '';
+  let first = '';
   if (files === browserFiles) {
     adoptOldTab();
     if (hosted) {
       $('notice').textContent = 'Tabs are kept in this browser only. Use Download .txt to save a copy, and Upload to bring one in.';
-      demo = await loadDemo();
+      first = await loadPublished();
     }
     $('notice').hidden = false;
   }
@@ -5049,7 +5108,12 @@ async function start() {
   }
   let asked = '';
   try { asked = decodeURIComponent(location.hash.slice(1)); } catch (err) { /* not a tab name */ }
-  await openTab([asked, demo, prefs.last].find(name => names.includes(name)) || names[0]);
+  await openTab([asked, first, prefs.last].find(name => names.includes(name)) || names[0]);
+  if (setAside.length) {
+    const [was, now] = setAside[0];
+    const more = setAside.length > 1 ? ` The same goes for ${setAside.length - 1} more.` : '';
+    toast(`A song named “${was}” now comes with the page, so your own tab of that name is “${now}”.${more}`, { ms: 12000 });
+  }
 }
 
 start().catch(err => setStatus('Could not open the tab files: ' + err.message, true));

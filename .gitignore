@@ -1,5 +1,7 @@
-# Your own songs stay on this computer. The hosted page keeps its tabs in the browser.
-tabs/
+# The songs in tabs/ are published along with the page. Deleted tabs and
+# half-written saves stay on this computer.
+tabs/.trash/
+tabs/.*.saving
 
 .DS_Store
 __pycache__/

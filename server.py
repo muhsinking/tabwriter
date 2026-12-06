@@ -2,16 +2,24 @@
 """Tab Writer local server.
 
 Serves the editor (index.html) and reads and writes the tab files in ./tabs.
-It listens on this computer only (127.0.0.1) and touches nothing outside ./tabs.
+It listens on this computer only (127.0.0.1) and writes nothing outside ./tabs.
+
+This folder is also the copy of the GitHub repository that the page on the web
+is published from, songs included. So at each start the server first brings in
+whatever was published from somewhere else (pull, below), and it keeps
+tabs/index.json, the list of songs that the page on the web reads.
 
     python3 server.py            start, and open the app in the browser
     python3 server.py --no-open  start without opening a browser
+    python3 server.py --no-pull  start without asking GitHub for changes
 """
 
 import json
 import os
 import re
+import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -22,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 TABS = ROOT / "tabs"
 TRASH = TABS / ".trash"
+INDEX = TABS / "index.json"
 HOST = "127.0.0.1"
 PORT = 4173
 URL = f"http://localhost:{PORT}/"
@@ -57,6 +66,85 @@ def tab_path(name):
     if path.resolve().parent != TABS.resolve():
         raise Refused(400, "That name can't be used for a tab file.")
     return path
+
+
+def tab_files():
+    found = [p for p in TABS.glob("*.txt") if p.is_file() and not p.name.startswith(".")]
+    found.sort(key=lambda p: p.stem.lower())
+    return found
+
+
+# A line of a tab with no note on it, and the lines a tab file starts with.
+EMPTY_ROW = re.compile(r"[A-Ga-g][#b]?\s*\|[-|\s]*")
+SETTING = re.compile(r"(tuning|capo):", re.IGNORECASE)
+
+
+def nothing_written(path):
+    """True for a tab with no note and no text in it yet, such as a new Untitled."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return False
+    return all(
+        not line.strip() or EMPTY_ROW.fullmatch(line.strip()) or SETTING.match(line.strip())
+        for line in lines
+    )
+
+
+index_lock = threading.Lock()
+
+
+def write_index():
+    """Keep tabs/index.json, the list of songs that the page on the web shows.
+
+    That page has no server to ask what is in ./tabs, so the list is a file
+    published along with the songs. A tab with nothing written in it yet is
+    left off the list. The file is only rewritten when the list has changed.
+    """
+    with index_lock:
+        names = [p.stem for p in tab_files() if not nothing_written(p)]
+        text = json.dumps({"tabs": names}, ensure_ascii=False, indent=2) + "\n"
+        try:
+            if INDEX.read_text(encoding="utf-8") == text:
+                return
+        except (OSError, UnicodeDecodeError):
+            pass
+        partial = INDEX.with_name(".index.json.saving")
+        partial.write_text(text, encoding="utf-8")
+        os.replace(partial, INDEX)
+
+
+def pull():
+    """Bring this folder up to date with GitHub before the app opens.
+
+    A change published from somewhere else, such as an edit made on github.com,
+    is then here too. It is only ever a fast-forward: when the new changes run
+    into ones made here that are not published yet, git leaves every file as it
+    is, and that is said.
+    """
+    if "--no-pull" in sys.argv[1:] or not (ROOT / ".git").exists():
+        return
+    quiet = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}  # never stop to ask for a password
+
+    def git(*args, timeout):
+        return subprocess.run(
+            ["git", "-C", str(ROOT), *args], capture_output=True, text=True, timeout=timeout, env=quiet
+        )
+
+    try:
+        before = git("rev-parse", "HEAD", timeout=5).stdout.strip()
+        if git("fetch", "--quiet", timeout=10).returncode:
+            print("GitHub could not be reached, so this is the copy already on this computer.")
+            return
+        merged = git("merge", "--ff-only", "--quiet", "@{upstream}", timeout=30)
+        if merged.returncode:
+            why = [line.strip() for line in merged.stderr.splitlines() if line.strip()][:6]
+            print("GitHub has changes that were not brought in:")
+            print("\n".join("  " + line for line in why))
+        elif git("rev-parse", "HEAD", timeout=5).stdout.strip() != before:
+            print("Brought in the latest changes from GitHub.")
+    except (OSError, subprocess.TimeoutExpired):
+        print("GitHub did not answer in time, so this is the copy already on this computer.")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -108,9 +196,8 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/tabs" and method == "GET":
             TABS.mkdir(exist_ok=True)
-            found = [p for p in TABS.glob("*.txt") if p.is_file() and not p.name.startswith(".")]
-            found.sort(key=lambda p: p.stem.lower())
-            return {"tabs": [{"name": p.stem, "modified": p.stat().st_mtime} for p in found]}
+            write_index()  # the page asks whenever it comes to the front, so files put here by hand are listed too
+            return {"tabs": [{"name": p.stem, "modified": p.stat().st_mtime} for p in tab_files()]}
 
         if path == "/api/tab" and method == "GET":
             file = tab_path(arg("name"))
@@ -128,6 +215,7 @@ class Handler(BaseHTTPRequestHandler):
             partial = file.with_name("." + file.name + ".saving")
             partial.write_bytes(data)
             os.replace(partial, file)
+            write_index()
             return {"name": file.stem}
 
         if path == "/api/rename" and method == "POST":
@@ -138,6 +226,7 @@ class Handler(BaseHTTPRequestHandler):
             if target.exists() and not target.samefile(source):
                 raise Refused(409, "A tab with that name already exists.")
             os.rename(source, target)
+            write_index()
             return {"name": target.stem}
 
         if path == "/api/tab" and method == "DELETE":
@@ -147,6 +236,7 @@ class Handler(BaseHTTPRequestHandler):
             # Deleted tabs are moved aside, not destroyed.
             TRASH.mkdir(parents=True, exist_ok=True)
             os.replace(file, TRASH / f"{file.stem} {time.strftime('%Y-%m-%d %H%M%S')}.txt")
+            write_index()
             return {"deleted": file.stem}
 
         raise Refused(404, "Not found.")
@@ -188,6 +278,7 @@ def already_running():
 
 def main():
     open_browser = "--no-open" not in sys.argv[1:]
+    sys.stdout.reconfigure(line_buffering=True)  # so each line shows as it is said, in a log too
     try:
         server = ThreadingHTTPServer((HOST, PORT), Handler)
     except OSError:
@@ -198,7 +289,9 @@ def main():
             return 0
         print(f"Port {PORT} is in use by something else, so Tab Writer can't start.", file=sys.stderr)
         return 1
+    pull()
     TABS.mkdir(exist_ok=True)
+    write_index()
     print(f"Tab Writer is running at {URL}")
     print(f"Tab files are in {TABS}")
     print("Press Ctrl+C to stop.")
