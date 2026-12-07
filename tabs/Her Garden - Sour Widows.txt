@@ -5,7 +5,7 @@ Spacing: 1
 Scroll speed: 7
 
 
-Chords (E A D G B e):
+Chords (E A D G B e, relative to capo 1):
 Em7     0x203x       G       3x000x       Eb/Bb   x650xx
 Cmaj7   x3200x       A       x0222x       Fmaj7   x8798x
 D       xx023x       A7      x0202x
@@ -75,7 +75,7 @@ D        G             Am7   C
 It means nothing to me now      [x4]
 
 
-[Intro] 
+[Intro]
 
   Em7         Cmaj7       D*           Cmaj7
 e|-----------|-----------|------------|--------0--|
