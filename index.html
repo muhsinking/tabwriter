@@ -700,10 +700,10 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
         </label>
       </div>
       <div class="set">
-        <label class="field" title="Beats per minute when a section is played"><span>Tempo</span>
+        <label class="field" title="Beats per minute when a section is played. It is saved in the tab's file, so the tab is played at the same tempo wherever it is opened."><span>Tempo</span>
           <input id="tempo" type="number" min="30" max="300" inputmode="numeric">
         </label>
-        <label class="field" title="How long one step lasts when a section is played. A step is the distance from one note position to the next."><span>A step is</span>
+        <label class="field" title="How long one step lasts when a section is played. A step is the distance from one note position to the next. It is saved in the tab's file, like the tempo."><span>A step is</span>
           <select id="unit">
             <option value="1">1 beat</option>
             <option value="0.5">½ beat</option>
@@ -723,8 +723,8 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
       <span class="gap"></span>
       <button id="undo" type="button" title="Undo the last change">Undo</button>
       <button id="redo" type="button" title="Put back the change that was just undone">Redo</button>
-      <button id="copy" type="button" title="Copy the whole tab as plain text, with its name, tuning and capo at the top, ready to paste">Copy</button>
-      <button id="download" type="button" title="Save a copy of the tab as a plain text file, with its name, tuning and capo at the top">Download .txt</button>
+      <button id="copy" type="button" title="Copy the whole tab as plain text, with its name, tuning, capo and tempo at the top, ready to paste">Copy</button>
+      <button id="download" type="button" title="Save a copy of the tab as a plain text file, with its name, tuning, capo and tempo at the top">Download .txt</button>
     </div>
   </div>
 
@@ -882,6 +882,8 @@ const emptyDoc = step => ({
   sep: '',       // spaces between a string name and the first bar, as in "e |---"
   step,          // how far apart note positions are: one more than the Spacing box shows
   capo: null,    // the fret the capo is on, when the file says: 0 to 12. null when it does not
+  tempo: null,   // beats per minute when a section is played, when the file says: 30 to 300. null when it does not
+  unit: null,    // how many beats a step lasts when a section is played, when the file says: 1, 0.5 or 0.25. null when it does not
   notes: '',     // free text below everything else
   below: [],     // text sections after the last tab line: each is { text }
   // A tab line: the text sections that stand above it, the text that belongs to it, and its columns.
@@ -1006,6 +1008,8 @@ function splitRegion(lines, aboveLine) {
 
      Tuning: E A D G B e
      Capo: 2
+     Tempo: 120
+     Step length: 1/2 beat
 
    The tuning is written low string first, the way tunings usually are. It
    says how many strings a tab line has, so the reader does not have to work
@@ -1014,8 +1018,19 @@ function splitRegion(lines, aboveLine) {
    same wherever the tab is opened. A file with no capo line has no capo:
    nothing is made of a "Capo 2" in the tab's own text. A file with no tuning
    line, written by hand or before there was one, is read as it always was,
-   its strings counted from its rows. */
+   its strings counted from its rows.
+
+   The tempo and step length lines are what the Tempo and A step is boxes
+   show and change, so a tab is played at the same speed wherever it is
+   opened. A step is a beat unless the file says otherwise, so that line is
+   only written for a half or a quarter. A file with neither line, written
+   before there were any, is played at the tempo this browser remembers for
+   it, as it always was. */
 const CAPO_LINE = /^capo:[ \t]*(\d{1,2})[ \t]*$/i;
+const TEMPO_LINE = /^tempo:[ \t]*(\d{1,3})(?:[ \t]*bpm)?[ \t]*$/i;
+const UNIT_LINE = /^step length:[ \t]*(1|1\/2|½|1\/4|¼)(?:[ \t]*beats?)?[ \t]*$/i;
+const UNIT_SAID = { '1': 1, '1/2': 0.5, '½': 0.5, '1/4': 0.25, '¼': 0.25 };
+const UNIT_NAMES = { 1: '1 beat', 0.5: '1/2 beat', 0.25: '1/4 beat' };
 const TUNING_LINE = /^tuning:[ \t]*(\S.*?)[ \t]*$/i;
 const STRING_NAME = /^[A-Ga-g][#b]?$/;
 const USUAL_TUNING = 'e B G D A E';   // high string first, as in the Tuning box
@@ -1026,6 +1041,18 @@ function tuningSaid(line) {
   if (!m) return null;
   const names = m[1].split(/[\s,]+/);
   return names.length >= 3 && names.length <= 12 && names.every(t => STRING_NAME.test(t)) ? names : null;
+}
+
+// What one settings line says, as [the setting, its value], or null if the line is not one.
+function settingSaid(line) {
+  const capo = CAPO_LINE.exec(line);
+  if (capo) return ['capo', clamp(Number(capo[1]), 0, 12)];
+  const tempo = TEMPO_LINE.exec(line);
+  if (tempo) return ['tempo', clamp(Number(tempo[1]), 30, 300)];
+  const unit = UNIT_LINE.exec(line);
+  if (unit) return ['unit', UNIT_SAID[unit[1]]];
+  const tuning = tuningSaid(line);
+  return tuning ? ['tuning', tuning] : null;
 }
 
 // Takes the settings off the top of a file's lines and returns what they
@@ -1041,11 +1068,9 @@ function readSettings(lines) {
     if (!end) return said;
     const found = {};
     for (const line of lines.slice(0, end)) {
-      const capo = CAPO_LINE.exec(line);
-      const tuning = capo ? null : tuningSaid(line);
-      const key = capo ? 'capo' : tuning ? 'tuning' : null;
+      const [key, value] = settingSaid(line) || [];
       if (!key || key in said || key in found) return said;   // text, or said twice: the paragraph is the page's
-      found[key] = capo ? clamp(Number(capo[1]), 0, 12) : tuning;
+      found[key] = value;
     }
     Object.assign(said, found);
     lines.splice(0, end + 1);
@@ -1064,6 +1089,8 @@ function toText(doc = state, bare = false) {
   if (!bare) {
     if (saysTuning(doc)) out.push(`Tuning: ${[...doc.tuning].reverse().join(' ')}`);
     if (Number.isInteger(doc.capo)) out.push(`Capo: ${doc.capo}`);
+    if (Number.isInteger(doc.tempo)) out.push(`Tempo: ${doc.tempo}`);
+    if (doc.unit === 0.5 || doc.unit === 0.25) out.push(`Step length: ${UNIT_NAMES[doc.unit]}`);
     if (out.length) out.push('');
   }
   const top = out.length;   // where the page's own text begins
@@ -1241,6 +1268,10 @@ function fromText(text) {
   doc.systems = [];
   const said = readSettings(lines);
   if ('capo' in said) doc.capo = said.capo;
+  // A file that gives its tempo says how it is played: a step is a beat there, unless it says otherwise.
+  if ('tempo' in said) doc.tempo = said.tempo;
+  if ('unit' in said) doc.unit = said.unit;
+  else if ('tempo' in said) doc.unit = 1;
   let told = said.tuning || null;   // the tuning line's names, low string first
   let strings = 0;   // how many strings a tab line has: from the tuning line, or else from the first block of tab lines found
   if (told) {
@@ -1573,6 +1604,19 @@ async function openTab(name) {
     if (state.capo === null && Number.isInteger(old.capo) && old.capo > 0) state.capo = clamp(old.capo, 0, 12);
     delete old.capo;
   }
+  // The tempo and the step length were remembered that way too, and go into
+  // the file the same way. A song that comes with the page stays as it is
+  // published: this browser's own tempo for it is used for as long as its
+  // file gives none.
+  if (old && ('tempo' in old || 'unit' in old) && !isPublished(name)) {
+    if (state.tempo === null && state.unit === null) {
+      const sound = playSettings();
+      state.tempo = sound.tempo;
+      state.unit = sound.unit;
+    }
+    delete old.tempo;
+    delete old.unit;
+  }
   cur = { s: 0, c: state.systems.length ? startCol(state.systems[0].cols) : 0, r: 0 };
   picked = null;
   pending = null;
@@ -1632,16 +1676,21 @@ async function textOf(file) {
 }
 
 // Download .txt writes the tab's name, tuning and capo at the top of its
-// copy. A tab file starts with the tuning and capo alone, since its name is
-// the file's. So that heading comes back off an uploaded copy, and what it
-// said is left as the settings lines the tab's own file starts with.
+// copy, and then its tempo and step length when it has them. A tab file
+// starts with those settings alone, since its name is the file's. So that
+// heading comes back off an uploaded copy, and what it said is left as the
+// settings lines the tab's own file starts with.
 const EXPORT_CAPO = /^capo:[ \t]*(none|\d{1,2})[ \t]*$/i;
 function fromExport(text) {
   const lines = text.split('\n');
   const capo = lines.length > 3 ? EXPORT_CAPO.exec(lines[3]) : null;
-  if (!capo || !lines[0].trim() || lines[1].trim() || !tuningSaid(lines[2]) || (lines[4] || '').trim()) return text;
-  const settings = capo[1].toLowerCase() === 'none' ? [lines[2]] : [lines[2], lines[3]];
-  return [...settings, ...lines.slice(4)].join('\n');
+  if (!capo || !lines[0].trim() || lines[1].trim() || !tuningSaid(lines[2])) return text;
+  let end = 4;   // where the heading stops: after the capo, or after the tempo and step length that follow it
+  if (TEMPO_LINE.test(lines[end] || '')) end++;
+  if (UNIT_LINE.test(lines[end] || '')) end++;
+  if ((lines[end] || '').trim()) return text;
+  const settings = [lines[2], ...(capo[1].toLowerCase() === 'none' ? [] : [lines[3]]), ...lines.slice(4, end)];
+  return [...settings, ...lines.slice(end)].join('\n');
 }
 
 async function uploadTabs(chosen) {
@@ -2538,8 +2587,11 @@ function adoptText() {
   // A capo line typed at the very top of the page is the setting now. So is a
   // tuning line typed there, on a page with no tab lines for it to change.
   const retuned = !state.systems.length && fresh.tuning.join(' ') !== state.tuning.join(' ');
-  if (fresh.capo !== state.capo || retuned) {
+  // The same goes for a tempo or a step length line.
+  if (fresh.capo !== state.capo || fresh.tempo !== state.tempo || fresh.unit !== state.unit || retuned) {
     state.capo = fresh.capo;
+    state.tempo = fresh.tempo;
+    state.unit = fresh.unit;
     if (retuned) state.tuning = fresh.tuning;
     syncControls();
   }
@@ -3898,12 +3950,15 @@ function openPitches() {
 }
 
 // The capo is the one the Capo box shows, which is the file's capo line. A
-// "Capo 2" in the tab's own text is text and changes nothing.
+// "Capo 2" in the tab's own text is text and changes nothing. The tempo and
+// the step length are the file's too. For a file that gives neither, they are
+// what this browser remembers for the tab, as they were before files had them.
 function playSettings() {
   const saved = prefs.play[current] || {};
+  const units = [1, 0.5, 0.25];
   return {
-    tempo: clamp(Math.round(Number(saved.tempo)) || 100, 30, 300),
-    unit: [1, 0.5, 0.25].includes(Number(saved.unit)) ? Number(saved.unit) : 1,
+    tempo: clamp(Math.round(Number(Number.isInteger(state.tempo) ? state.tempo : saved.tempo)) || 100, 30, 300),
+    unit: units.includes(state.unit) ? state.unit : units.includes(Number(saved.unit)) ? Number(saved.unit) : 1,
     capo: Number.isInteger(state.capo) ? clamp(state.capo, 0, 12) : 0,
   };
 }
@@ -3919,6 +3974,22 @@ function setCapo(n) {
   commit(false);
 }
 
+// The Tempo and A step is boxes. Both are kept in the tab's file, so the tab
+// is played at the same speed wherever it is opened, and changing them can be
+// undone like any other change. Once one of them is set, the file has both.
+function setSound(key, value) {
+  const { tempo, unit } = playSettings();
+  const next = { tempo, unit, [key]: value };
+  if (next.tempo !== state.tempo || next.unit !== state.unit) {
+    snapshot();
+    state.tempo = next.tempo;
+    state.unit = next.unit;
+  }
+  syncControls();
+  commit(false);
+}
+
+// A setting that each browser keeps for a tab on its own, and that is not in the tab's file.
 function setPlaySetting(key, value) {
   prefs.play[current] = { ...(prefs.play[current] || {}), [key]: value };
   savePrefs();
@@ -4263,6 +4334,9 @@ function exportText() {
     '',
     `Tuning: ${[...state.tuning].reverse().join(' ')}`,
     `Capo: ${capo || 'none'}`,
+    // The tempo and the step length, as the file has them: nothing for a tab whose tempo was never set.
+    ...(Number.isInteger(state.tempo) ? [`Tempo: ${state.tempo}`] : []),
+    ...(state.unit === 0.5 || state.unit === 0.25 ? [`Step length: ${UNIT_NAMES[state.unit]}`] : []),
   ];
   return `${head.join('\n')}\n\n${toText(state, true)}`;
 }
@@ -4846,9 +4920,9 @@ $('tabs').addEventListener('change', e => {
 // Buttons hand the keyboard straight back to the tab, so Space keeps moving the cursor.
 const onClick = (id, fn) => $(id).addEventListener('click', e => { fn(e.currentTarget); blurActive(); });
 
-$('tempo').addEventListener('change', e => setPlaySetting('tempo', clamp(Math.round(Number(e.target.value)) || playSettings().tempo, 30, 300)));
+$('tempo').addEventListener('change', e => setSound('tempo', clamp(Math.round(Number(e.target.value)) || playSettings().tempo, 30, 300)));
 $('capo').addEventListener('change', e => setCapo(clamp(Math.round(Number(e.target.value)) || 0, 0, 12)));
-$('unit').addEventListener('change', e => { setPlaySetting('unit', Number(e.target.value)); e.target.blur(); });
+$('unit').addEventListener('change', e => { setSound('unit', Number(e.target.value)); e.target.blur(); });
 onClick('undo', undo);
 onClick('redo', redo);
 onClick('download', download);
