@@ -44,7 +44,7 @@
 
   /* One row. In a narrow window the list of tabs gets shorter before anything moves to a second row. */
   .filebar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-  .filebar > button, .themebox { flex: none; }
+  .filebar > button, .prefsbox { flex: none; }
   .brand {
     flex: none;
     margin: 0 8px 0 0;
@@ -124,9 +124,123 @@
   .scroller.on .speed, .scroller:hover .speed, .scroller:focus-within .speed { display: flex; }
   .scroller input { width: 104px; margin: 0; accent-color: var(--accent); cursor: pointer; }
   .scroller output { min-width: 2ch; text-align: right; font-size: 13px; color: var(--ink); }
+  /* The notation legend and the hotkey list stand together at the right of
+     the window, out of the way of the sheet. Wide window: plain text in the
+     margin at the right of the sheet, one above the other, halfway down the
+     window, with nothing drawn round them. Any narrower and there is no
+     margin to stand in, so they are two buttons side by side in the bottom
+     right corner, above auto-scroll, and each list opens above its button. */
+  .corner { position: fixed; right: 16px; bottom: 68px; z-index: 40; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; align-items: flex-start; gap: 8px; max-width: calc(100vw - 32px); pointer-events: none; }
+  .corner > * { pointer-events: auto; }
+  @media (min-width: 1440px) {
+    .corner {
+      right: max(10px, calc(50% - 770px));   /* clear of the sheet's right edge, and never off the window's */
+      bottom: auto;
+      top: 50%;
+      flex-flow: column nowrap;
+      justify-content: flex-start;
+      gap: 28px;
+      max-width: calc(50vw - 524px);   /* the margin and no more: a row too long for it goes onto a second line */
+      transform: translateY(-50%);
+    }
+  }
+  .legend {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 4px;
+    font-size: 13px;
+    line-height: 1.5;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+  }
+  .legend[hidden] { display: none; }
+  .legend h2 { display: none; margin: 0 0 10px; font-size: 11px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .legend button { align-self: flex-start; padding: 0 14px; background: transparent; border-color: transparent; border-radius: 17px; }
+  .legend button:hover { background: var(--hover); border-color: transparent; }
+  .legend dl { display: none; gap: 2px; margin: 0; padding: 8px 14px 8px; }
+  .legend dl div { display: grid; grid-template-columns: 5ch auto; gap: 14px; cursor: default; }
+  .legend dt { color: var(--ink); white-space: nowrap; }
+  .legend dd { margin: 0; color: var(--muted); white-space: nowrap; }
+  .legend.open { border-radius: 14px; }
+  .legend.open dl { display: grid; }
+  @media (min-width: 1440px) {
+    .legend {
+      display: block;
+      padding: 0;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .legend h2 { display: block; }
+    .legend button { display: none; }
+    .legend dl { display: grid; padding: 0; }
+  }
+  /* The hotkey list: the few keys used all the time. Every key is in the box
+     that Ctrl+/ opens. It stands under the notation legend, or beside it. */
+  .keys {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 4px;
+    font-size: 13px;
+    line-height: 1.5;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+  }
+  .keys[hidden] { display: none; }
+  .keys h2 { display: none; margin: 0 0 10px; font-size: 11px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .keys button { align-self: flex-start; padding: 0 14px; background: transparent; border-color: transparent; border-radius: 17px; }
+  .keys button:hover { background: var(--hover); border-color: transparent; }
+  .keys dl { display: none; grid-template-columns: max-content auto; gap: 2px 14px; margin: 0; padding: 8px 14px 8px; }
+  .keys dl div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; cursor: default; }
+  .keys dt { color: var(--ink); white-space: nowrap; }
+  .keys dt.k-two { word-spacing: -.5ch; }   /* two shortcuts in one row: set closer, so the column of keys stays narrow */
+  .keys dd { margin: 0; color: var(--muted); white-space: nowrap; }
+  .keys.open { border-radius: 14px; }
+  .keys.open dl { display: grid; }
+  @media (min-width: 1440px) {
+    .keys {
+      display: block;
+      padding: 0;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .keys h2 { display: block; }
+    .keys dd { white-space: normal; }
+    .keys button { display: none; }
+    .keys dl { display: grid; padding: 0; }
+  }
   /* The theme list is drawn by the page, not by the system, so that pointing
      at a theme can try it on before it is chosen. */
   .themebox { position: relative; }
+  /* Settings: what this browser keeps for the app, whichever tab is open. It
+     opens under its button, at the right end of the top row. */
+  .prefsbox { position: relative; }
+  .prefs {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 30;
+    display: grid;
+    gap: 12px;
+    width: 232px;
+    padding: 14px 16px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, .25);
+  }
+  .prefs[hidden] { display: none; }
+  .prefs .pick, .prefs select { width: 100%; max-width: none; }
+  .prefs .pick { justify-content: space-between; font-size: 14px; letter-spacing: 0; text-transform: none; background: var(--bg); }
+  .prefs .check { height: 24px; }
+  .prefs .field + .check { margin-top: 2px; }
   .pick { display: flex; align-items: center; gap: 8px; max-width: 300px; padding: 0 10px; white-space: nowrap; }
   .pick::after {   /* the little arrow that says it opens */
     content: '';
@@ -315,10 +429,11 @@
     white-space: pre;
   }
   /* What a text box is for is said in it, faintly: above the line the cursor
-     is on or the pointer is over, and always in the notes box at the bottom. */
+     is on or the pointer is over, and always in the notes boxes at the top
+     and the bottom. */
   .text::placeholder { color: transparent; }
   .sys:hover .text::placeholder, .sys.active .text::placeholder, .text:hover::placeholder, .text:focus::placeholder { color: var(--muted); opacity: .6; }
-  #notes::placeholder { color: var(--muted); opacity: .45; }
+  #opening::placeholder, #notes::placeholder { color: var(--muted); opacity: .45; }
   .text:focus { background: var(--hover); }
   /* Tab lines are one blank row apart. On a line with no text above it, that
      row is the line's text box, empty. A line with text has the blank row and
@@ -364,6 +479,39 @@
     pointer-events: none;
   }
   body.dragging, body.dragging * { cursor: grabbing !important; }
+  /* How a chord of the chart is fingered, as its legend has it, shown over
+     the chord while the pointer is on it, with a button that plays it. */
+  .chd-tip {
+    position: fixed;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    padding: 3px 4px;
+    font: 16px/22px var(--mono);
+    white-space: pre;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+  }
+  .chd-tip[hidden] { display: none; }
+  .chd-tip span { padding: 0 6px; }
+  .chd-play {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+    border-radius: 50%;
+  }
+  .chd-play[hidden] { display: none; }
+  .chd-play:hover:not(:disabled) { background: var(--accent); border-color: var(--ink); }
+  .chd-play svg { width: 12px; height: 12px; margin: 0; }
   .chord-in {
     padding: 0;
     background: var(--surface);
@@ -371,6 +519,51 @@
     border-radius: 2px;
     outline: 2px solid var(--accent);
   }
+
+  /* The chord legend: the chords of the chord chart, each with how it is
+     fingered, in three columns that are read downwards, one after the other,
+     in the order the chords come in the song, as in the file. The page
+     keeps the list of names, and each shape is a box to type in. A shape not
+     filled in yet is marked, and so is a chord that is in the legend and no
+     longer in the chart, which is dimmed and gets a button that takes it out. */
+  .shapes { width: max-content; font: 16px/22px var(--mono); white-space: pre; }
+  .shapes-head { color: var(--muted); }
+  .shapes-grid { display: grid; grid-auto-flow: column; grid-auto-columns: max-content; }   /* its rows are counted in shapesEditor() */
+  .shape { display: flex; height: 22px; }
+  .shape .nm { flex: none; font-weight: 600; color: var(--accent); }
+  .shape .sh {
+    flex: none;
+    height: 22px;
+    margin: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+    border-radius: 3px;
+    outline: 0;
+  }
+  .shape .sh:hover, .shape .sh:focus { background: var(--hover); }
+  .shape .sh::placeholder { color: var(--muted); opacity: .75; }
+  .shape .sh:placeholder-shown { background: var(--accent-tint); box-shadow: inset 0 -2px 0 var(--accent); }
+  .shape .rm {
+    display: none;
+    flex: none;
+    width: 2ch;
+    height: 22px;
+    margin-left: 1ch;
+    padding: 0;
+    font: inherit;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .shape .rm:hover { color: var(--accent); background: var(--accent-tint); }
+  .shape.unused .nm { font-weight: 400; color: var(--muted); text-decoration: line-through; }
+  .shape.unused .sh { color: var(--muted); }
+  .shape.unused .rm { display: block; }
 
   .line { position: relative; display: flex; align-items: flex-end; gap: 12px; }
   .rows {
@@ -405,7 +598,8 @@
 
   /* The buttons for a line stand in the margin to its left: in reach however
      wide the line is, and out of the way of the tab and the text around it.
-     Only the line the cursor is on shows its buttons. */
+     One line or block at a time shows its buttons: the one the pointer is on,
+     or the one the cursor is on once a key is pressed. */
   .tools {
     position: absolute;
     bottom: var(--sb, 0px);   /* beside the strings: above the scroll bar of a wide line, when it shows one */
@@ -422,7 +616,7 @@
     visibility: hidden;
   }
   .sys.active .tools { visibility: visible; }
-  .sys.active .trash, .sys.active .grow { display: flex; }
+  .sys.active .trash { display: flex; }
   .tool {
     flex: 1 1 0;
     width: 32px;
@@ -439,20 +633,15 @@
   .tool:disabled { opacity: .3; }
   .tool svg { display: block; margin: 0 auto; }
 
-  /* Adding and removing measures happens at the right end of the line, where
-     the measures come and go. Deleting the line is next to them, a little
-     apart, and asks before it deletes. Only the line the cursor is on has
-     them, and they take no room on the others. On a line too wide for the
-     sheet they stay at its right edge, and the line scrolls beside them. */
-  .grow, .acts { flex: none; display: none; gap: 4px; }
+  /* Deleting the line is at its right end, and asks before it deletes. Only
+     the line that shows its buttons has this one, and it takes no room on the
+     others. On a line too wide for the sheet it stays at the right edge, and
+     the line scrolls beside it. Measures have no buttons: a bar line typed
+     at the end of one adds the next. */
+  .acts { flex: none; display: none; gap: 4px; }
   .trash { flex: none; display: none; margin-left: 8px; }
-  .sys .grow, .sys .trash { margin-bottom: calc(var(--sb, 0px) + (var(--rows-h, 132px) - 34px) / 2); }   /* level with the middle of the strings */
-  .grow .tool, .acts .tool, .trash .tool { flex: none; width: 34px; height: 34px; max-height: none; background: var(--surface); }
-  /* Fewer and more measures: a minus and a plus, joined into one control. */
-  .grow { gap: 0; }
-  .grow .tool:nth-of-type(1) { border-radius: 6px 0 0 6px; }
-  .grow .tool:nth-of-type(2) { margin-left: -1px; border-radius: 0 6px 6px 0; }
-  .grow .tool:hover:not(:disabled) { position: relative; z-index: 1; }
+  .sys .trash { margin-bottom: calc(var(--sb, 0px) + (var(--rows-h, 132px) - 34px) / 2); }   /* level with the middle of the strings */
+  .acts .tool, .trash .tool { flex: none; width: 34px; height: 34px; max-height: none; background: var(--surface); }
 
   /* A section of the song is a box. One with a name is outlined, out into the
      sheet's margins so that the line buttons stand inside it, and what comes
@@ -471,6 +660,8 @@
   }
   .part.named > :last-child { margin-bottom: var(--pad); }
   .part.named > .sec:last-child { margin-bottom: calc(var(--pad) - 6px); }   /* a block keeps 6px under its text */
+  /* The notes above the tab are as far from the first box as the closing notes are from the last. */
+  #lead:has(+ #sheet > .part.named:first-child) { margin-bottom: calc(var(--inset) - 4px); }
   /* A heading has no chords over it, so at the top of a section the empty
      room for them is taken back, and the heading stands as far from the top
      of its box as the last line does from the bottom. */
@@ -522,7 +713,7 @@
   /* A text section (a chord chart section, usually) is a block like a tab line.
      Its buttons are a row at its right, level with its first line of words,
      since a section can be a single line tall. */
-  .sec .line { align-items: flex-start; min-height: 50px; }   /* as tall as its buttons need, shown or not, so selecting it moves nothing */
+  .sec .line { align-items: flex-start; min-height: 50px; }   /* as tall as its buttons need, shown or not, so showing them moves nothing */
   .sec.plain .line { min-height: 28px; }
   .sec .chart { min-width: 40ch; margin-bottom: 0; }
   .sec .blk { width: auto; margin: 0; }
@@ -556,7 +747,7 @@
   .asking .tool { display: none; }
   .asking .ask { display: flex; }
   /* While the bin asks, the buttons next to it step aside and leave their room to the question. */
-  .line:has(.trash.asking) .acts, .line:has(.trash.asking) .grow { display: none; }
+  .line:has(.trash.asking) .acts { display: none; }
   .ask button { height: 26px; padding: 0 10px; font-size: 13px; }
   .ask .yes { font-weight: 600; color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 
@@ -678,12 +869,13 @@
 
   @media print {
     :root { --bg: #fff !important; --surface: #fff !important; --ink: #000 !important; --muted: #444 !important; --rule: #888 !important; --border: #fff !important; }
-    .filebar, .notice, .controls, .playpart, .reps, .below, .addmenu, .help, .toast, .scroller, .tools, .grow, .acts, .trash { display: none !important; }
+    .filebar, .notice, .controls, .playpart, .reps, .below, .addmenu, .help, .toast, .scroller, .legend, .keys, .tools, .acts, .trash { display: none !important; }
     .part.named { margin: 0; padding: 0; background: none; border: 0; }
     .part:not(.named) { padding-top: 0; }
     .part > section:first-of-type:has(.chart.headed) { margin-top: 0; }
     .scroll { overflow: visible; }
-    .text::placeholder, #notes::placeholder { color: transparent !important; }
+    .text::placeholder, #opening::placeholder, #notes::placeholder { color: transparent !important; }
+    #lead:has(#opening:placeholder-shown) { display: none; }   /* no empty row at the top of the printed page */
     main { max-width: none; padding: 0; }
     .sheet { padding: 0; overflow: visible; border: 0; }
     .line { break-inside: avoid; }
@@ -743,24 +935,49 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
     <input id="upload-file" type="file" accept=".txt,text/plain" multiple hidden>
     <button id="remove" type="button" class="quiet" title="Delete this tab. It asks you to type the tab's name first. The file is moved to the .trash folder inside tabs.">Delete tab</button>
     <span class="statusbox"><span id="status" class="status" role="status"></span></span>
-    <div class="themebox">
-      <button id="theme" type="button" class="pick" aria-haspopup="listbox" aria-expanded="false" aria-controls="theme-menu" title="Change the colours of the page. Point at a theme in the list, or go through it with ↑ and ↓, to try it on. Click or Enter keeps it, Esc goes back."></button>
-      <div id="theme-menu" class="menu" role="listbox" aria-label="Theme" hidden></div>
+    <!-- Everything the browser keeps for the app, for every tab: none of it
+         is written in a tab's file. What a tab's own file says (tuning,
+         spacing, tempo, capo) is in the panel below. -->
+    <div class="prefsbox">
+      <button id="prefs-open" type="button" class="pick" aria-haspopup="dialog" aria-expanded="false" aria-controls="prefs" title="How the app looks, sounds and takes typing in this browser, for every tab. None of it is saved in a tab's file.">Settings</button>
+      <div id="prefs" class="prefs" role="dialog" aria-label="Settings" hidden>
+        <div class="field themebox"><span id="theme-l">Theme</span>
+          <button id="theme" type="button" class="pick" aria-labelledby="theme-l theme" aria-haspopup="listbox" aria-expanded="false" aria-controls="theme-menu" title="Change the colours of the page. Point at a theme in the list, or go through it with ↑ and ↓, to try it on. Click or Enter keeps it, Esc goes back."></button>
+          <div id="theme-menu" class="menu" role="listbox" aria-label="Theme" hidden></div>
+        </div>
+          <label class="field" title="What the notes are played with. Plucked string is made in the page. The others are recorded guitar notes, which come with the page. It is kept in this browser, for every tab. To hear it, play a section, or press Alt Enter on a note. Recordings: the FreePats Spanish classical guitar (CC0), and FluidR3 GM by Frank Wen, from MIDI.js Soundfonts (CC BY 3.0)."><span>Sound</span>
+            <select id="voice">
+              <option>Plucked string</option>
+              <option>Classical guitar</option>
+              <option>Nylon guitar</option>
+              <option>Steel guitar</option>
+              <option>Clean electric</option>
+              <option>Jazz electric</option>
+              <option>Muted electric</option>
+              <option>Overdriven</option>
+              <option>Distortion</option>
+            </select>
+          </label>
+          <label class="check" title="Move the cursor on to the next note position after each fret you type"><input id="auto" type="checkbox"><span>Auto-advance</span></label>
+          <label class="check" title="On: a typed note pushes the rest of the measure along, and Backspace closes the gap. Off: notes are typed over. Ctrl I, or ⌘I on a Mac."><input id="insert" type="checkbox"><span>Insert mode</span></label>
+        <label class="check" title="The list of marks at the right of the window: how a hammer-on, a slide, a bend and the rest are written."><input id="legend-on" type="checkbox"><span>Notation legend</span></label>
+        <label class="check" title="The short list of the keys used most, at the right of the window."><input id="keys-on" type="checkbox"><span>Hotkey list</span></label>
+      </div>
     </div>
   </div>
   <p id="notice" class="notice" hidden>Tabs are being kept in this browser only. To save them as text files, start Tab Writer with <code>python3 server.py</code> from its folder and use the page it opens.</p>
 
   <input id="title" class="title" type="text" placeholder="Untitled" aria-label="Tab name" autocomplete="off" autocorrect="off" spellcheck="false">
 
-  <!-- One panel for the whole tab: what it is set to in the top row (how it is
-       laid out, how it sounds, how typing behaves), and what can be done to
-       it in the bottom row. Play is not here: each section of the song has
+  <!-- One panel for the whole tab: what its file says in the top row (how it
+       is laid out, how it is played), and what can be done to it in the
+       bottom row. What the browser keeps instead is under Settings. Play is not here: each section of the song has
        its own Play button beside it on the sheet, and under that how many
        times it is played. -->
   <div class="controls">
     <div class="settings">
       <div class="set">
-        <label class="field" title="High string first, 3 to 12 strings. It is saved in the tab's file."><span>Tuning, high to low</span>
+        <label class="field" title="Low string first, 3 to 12 strings. It is saved in the tab's file."><span>Tuning, low to high</span>
           <input id="tuning" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
         </label>
         <label class="field" title="How many dashes go between one note and the next. A mark such as h or p is written right between its notes, with no dashes. Every measure has one dash more than the spacing before its first note and after its last. Changing it re-spaces the notes already in the tab. It is saved in the tab's file."><span>Spacing</span>
@@ -787,23 +1004,6 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
             <option value="continue">Continue</option>
           </select>
         </label>
-        <label class="field" title="What the notes are played with. Plucked string is made in the page. The others are recorded guitar notes, which come with the page. It is kept in this browser, for every tab. To hear it, play a section, or press Alt Enter on a note. Recordings: the FreePats Spanish classical guitar (CC0), and FluidR3 GM by Frank Wen, from MIDI.js Soundfonts (CC BY 3.0)."><span>Sound</span>
-          <select id="voice">
-            <option>Plucked string</option>
-            <option>Classical guitar</option>
-            <option>Nylon guitar</option>
-            <option>Steel guitar</option>
-            <option>Clean electric</option>
-            <option>Jazz electric</option>
-            <option>Muted electric</option>
-            <option>Overdriven</option>
-            <option>Distortion</option>
-          </select>
-        </label>
-      </div>
-      <div class="set">
-        <label class="check" title="Move the cursor on to the next note position after each fret you type"><input id="auto" type="checkbox"><span>Auto-advance</span></label>
-        <label class="check" title="When ticked, a measure is as long as its notes need. A note typed on another note goes in before it, and one typed in the dash between two notes goes in between them: the rest of the measure moves along a step. A note typed in the dashes at either end of a measure is added at that end, and the measure grows to keep its dashes. Backspace takes a note out and closes the gap. Delete and - blank a note in place. Chord names above the line follow. Untick it to type over notes and move nothing. A note typed in the dashes at either end of a measure still adds to it."><input id="insert" type="checkbox"><span>Insert mode</span></label>
       </div>
     </div>
     <div class="actions">
@@ -816,6 +1016,7 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
   </div>
 
   <div class="sheet">
+    <div id="lead" class="scroll"></div>
     <div id="sheet" role="group" aria-label="Tablature. Arrow keys move, number keys enter frets."></div>
     <div id="tail" class="scroll"></div>
   </div>
@@ -840,6 +1041,48 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
       <input id="scroll-speed" type="range" min="1" max="20" step="1">
       <output id="scroll-n" for="scroll-speed"></output>
     </label>
+  </div>
+
+  <div class="corner">
+  <!-- How the usual marks are written. In a wide window it stands in the
+       margin at the right of the sheet. In a narrower one there is no margin,
+       so it is a button in the corner that opens it over the page. -->
+  <aside id="legend" class="legend" aria-labelledby="legend-h">
+    <h2 id="legend-h">Notation</h2>
+    <button id="legend-go" type="button" aria-expanded="false" aria-controls="legend-list" title="How the usual marks are written: hammer-ons, slides, bends and the rest.">Notation</button>
+    <dl id="legend-list">
+      <div title="Pick the 5, then hammer a finger down on the 7 without picking again."><dt>5h7</dt><dd>hammer-on</dd></div>
+      <div title="Pick the 7, then pull that finger off so the 5 sounds."><dt>7p5</dt><dd>pull-off</dd></div>
+      <div title="Pick the 5 and slide up to the 7. Before a fret, as in /7, it is a slide into that note from below."><dt>5/7</dt><dd>slide up</dd></div>
+      <div title="Pick the 7 and slide down to the 5. After a fret, as in 7\, it is a slide off the note."><dt>7\5</dt><dd>slide down</dd></div>
+      <div title="Pick the 7 and bend the string until it sounds like the 9."><dt>7b9</dt><dd>bend</dd></div>
+      <div title="Bend the 7 up to the 9, then let it back down to the 7."><dt>7b9r7</dt><dd>release</dd></div>
+      <div title="A tilde right after a fret: shake the note."><dt>7~</dt><dd>vibrato</dd></div>
+      <div title="A tilde on its own, where a note would go: nothing is played for one step."><dt>~</dt><dd>rest</dd></div>
+      <div title="A dead note: rest a finger on the string without pressing, and pick."><dt>x</dt><dd>muted</dd></div>
+      <div title="Touch the string right over the 12th fret, without pressing, and pick."><dt>&lt;12&gt;</dt><dd>harmonic</dd></div>
+    </dl>
+  </aside>
+
+  <!-- The keys used all the time, and no others: every key is in the box that
+       Ctrl+/ opens. In a wide window it stands under the notation legend. In a
+       narrower one it is a button beside the legend's. -->
+  <aside id="keys" class="keys" aria-labelledby="keys-h">
+    <h2 id="keys-h">Hotkeys</h2>
+    <button id="keys-go" type="button" aria-expanded="false" aria-controls="keys-list" title="The keys used most: moving, lines, Insert mode and Play.">Hotkeys</button>
+    <dl id="keys-list">
+      <div title="Go to the previous or the next note position. With Shift held, one dash at a time."><dt>← →</dt><dd>prev/next note</dd></div>
+      <div title="Go up or down a string."><dt>↑ ↓</dt><dd>change string</dd></div>
+      <div title="A bar line. Typed after the last note of a measure, it starts a new measure there. Between two notes, it divides the measure. Backspace on a bar line takes it out."><dt>|</dt><dd>new measure</dd></div>
+      <div title="Add a blank line under the one the cursor is on. Enter alone goes to the next line."><dt><span class="k-shift">Shift</span> Enter</dt><dd>new line</dd></div>
+      <div title="Move the cursor's line up or down."><dt><span class="k-alt">Alt</span> ↑ ↓</dt><dd>move line</dd></div>
+      <div title="Undo the last change, and put back a change that was just undone."><dt class="k-two"><span class="k-mod">Ctrl</span> Z, <span class="k-shift">Shift</span> <span class="k-mod">Ctrl</span> Z</dt><dd>undo, redo</dd></div>
+      <div title="Turn Insert mode on or off. On: a note typed on another goes in before it and the measure grows. Off: it is typed over."><dt><span class="k-mod">Ctrl</span> I</dt><dd>turn insert <span id="keys-insert">off</span></dd></div>
+      <div title="Play from the note nearest the cursor to the end of the section. Again to stop."><dt><span class="k-mod">Ctrl</span> Enter</dt><dd>play, stop</dd></div>
+      <div title="Sound the notes at the cursor, all together."><dt><span class="k-alt">Alt</span> Enter</dt><dd>play selected notes</dd></div>
+      <div title="Show every key, and how the app works."><dt><span class="k-mod">Ctrl</span> /</dt><dd>all keys</dd></div>
+    </dl>
+  </aside>
   </div>
 
   <div id="toast" class="toast" hidden><span id="toast-text"></span><button id="toast-act" type="button" hidden></button></div>
@@ -932,7 +1175,7 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
           <li>With After a section set to Continue, Play goes on through the sections that follow, to the end of the tab.</li>
           <li>In a chord chart, a heading such as [Verse] starts a block. After <kbd>Esc</kbd>, a block moves and copies with the same keys as a line.</li>
           <li>Every measure keeps dashes at each end. A note typed there is added, and <kbd>|</kbd> adds a measure.</li>
-          <li>Insert mode: a note typed on another goes in before it, and <kbd class="k-back">Backspace</kbd> closes the gap.</li>
+          <li>Insert mode (<kbd class="k-mod">Ctrl</kbd> <kbd>I</kbd>): a note typed on another goes in before it, and <kbd class="k-back">Backspace</kbd> closes the gap.</li>
           <li>With Auto-advance on, press <kbd>←</kbd> then <kbd>↓</kbd> to stack a chord.</li>
           <li>Play sounds fret numbers only, not marks such as h and p.</li>
         </ul>
@@ -971,7 +1214,7 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 /* ---------- document model ----------
    A tab file is plain text: tab lines, with free text above each one and
-   below the last. In memory a tab line ("system") is a list of columns. A
+   below the last, and notes above them all. In memory a tab line ("system") is a list of columns. A
    column is either the string '|' (a bar line) or an array with one entry per
    guitar string: '' for an empty position, otherwise a fret number or a single
    technique character. A column is as wide as its widest entry, which is what
@@ -987,6 +1230,7 @@ const emptyDoc = step => ({
   unit: null,    // how many beats a step lasts when a section is played, when the file says: 1, 0.5 or 0.25. null when it does not
   after: null,   // what Play does at the end of a section, when the file says: 'stop' or 'continue'. null when it does not
   scroll: null,  // how fast Auto-scroll goes for this tab, when the file says: 1 to 20. null when it does not
+  opening: '',   // free text above everything else: the notes above the tab
   notes: '',     // free text below everything else
   below: [],     // text sections after the last tab line: each is { text }
   // A tab line: the text sections that stand above it, the text that belongs to it, and its columns.
@@ -995,7 +1239,7 @@ const emptyDoc = step => ({
   systems: [{ above: [], label: '', width: DEFAULT_WIDTH, cols: makeCols(DEFAULT_WIDTH, 6) }],
 });
 
-let prefs = { step: 2, auto: false, insert: true, last: '', theme: 'System', voice: 'Plucked string', scroll: 10, play: {} };   // voice: the sound notes are played with. scroll: the auto-scroll speed last set. play: what this browser keeps for a tab by its name, such as its own auto-scroll speed for a song that comes with the page
+let prefs = { v: 4, step: 2, auto: false, insert: false, last: '', theme: 'System', voice: 'Clean electric', scroll: 10, legend: false, keys: true, play: {} };   // voice: the sound notes are played with. scroll: the auto-scroll speed last set. play: what this browser keeps for a tab by its name, such as its own auto-scroll speed for a song that comes with the page
 let state = emptyDoc(2);
 let current = '';     // name of the open tab file
 let names = [];       // every tab file
@@ -1085,7 +1329,11 @@ function ownLines(text) {
 // one of the texts, so the stretch can be written back as it was.
 function splitRegion(lines, aboveLine) {
   const blank = k => lines[k].trim() === '';
-  const first = lines.findIndex(line => SECTION.test(line));
+  // A chord legend is a section of its own, as if its first line were a
+  // heading. It ends at its first blank line, so text under it with no
+  // heading is another section.
+  const starts = line => SECTION.test(line) || SHAPES.test(line);
+  const first = lines.findIndex(starts);
   let from = lines.length;   // where the rest begins
   if (first < 0) {
     from = 0;
@@ -1094,7 +1342,7 @@ function splitRegion(lines, aboveLine) {
   }
   for (let k = lines.length - 1; k > first; k--) {
     if (!(blank(k) && blank(k - 1))) continue;
-    if (!lines.slice(k + 1).some(line => SECTION.test(line))) from = k + 1;
+    if (!lines.slice(k + 1).some(starts)) from = k + 1;
     break;
   }
   // Text written right on top of a tab line, a blank line after a section, is
@@ -1103,7 +1351,7 @@ function splitRegion(lines, aboveLine) {
   // names alone.
   if (aboveLine && from === lines.length) {
     let k = lines.length;
-    while (k > first + 1 && !blank(k - 1) && !SECTION.test(lines[k - 1])) k--;
+    while (k > first + 1 && !blank(k - 1) && !starts(lines[k - 1])) k--;
     if (k < lines.length && k > first + 1 && blank(k - 1)) from = k;
   }
   const sections = [];
@@ -1111,7 +1359,7 @@ function splitRegion(lines, aboveLine) {
   let blanks = 0;    // blank lines since the last line that was not one
   for (const line of lines.slice(0, from)) {
     if (line.trim() === '') { blanks++; continue; }
-    if (!open || SECTION.test(line)) {
+    if (!open || starts(line) || (blanks && isShapes(open.text))) {
       open = { text: line, gap: blanks };
       sections.push(open);
     } else {
@@ -1120,6 +1368,28 @@ function splitRegion(lines, aboveLine) {
     blanks = 0;
   }
   return { sections, rest: lines.slice(from).join('\n'), gap: blanks };
+}
+
+// The notes above the tab are the text a page starts with. They run as far as
+// its first heading. On a page with no heading before its first tab line,
+// they run as far as that line's own text, which is the text right on top of
+// its rows, with a blank line or more above it. `lines` are the lines before
+// the first tab line, or all of the page's lines when it has no tab line.
+// Returns { text, gap, rest }: the notes, the blank lines above them, and the
+// lines that are left, which begin with the blank lines under the notes.
+function splitOpening(lines, aboveLine) {
+  const blank = k => lines[k].trim() === '';
+  let end = lines.findIndex(line => SECTION.test(line) || SHAPES.test(line));
+  if (end < 0) {
+    if (!aboveLine) return { text: '', gap: 0, rest: lines };   // a page of text and nothing else: all of it is the closing notes
+    end = lines.length;
+    while (end > 0 && !blank(end - 1)) end--;   // the tab line's own text
+  }
+  while (end > 0 && blank(end - 1)) end--;
+  let from = 0;
+  while (from < end && blank(from)) from++;
+  if (from >= end) return { text: '', gap: 0, rest: lines };
+  return { text: lines.slice(from, end).map((line, k) => (blank(from + k) ? '' : line)).join('\n'), gap: from, rest: lines.slice(end) };
 }
 
 /* Settings in the file. A tab's file can begin with lines that are settings
@@ -1171,7 +1441,7 @@ const SPACING_LINE = /^spacing:[ \t]*(\d{1,2})[ \t]*$/i;
 const SCROLL_LINE = /^scroll speed:[ \t]*(\d{1,2})[ \t]*$/i;
 const TUNING_LINE = /^tuning:[ \t]*(\S.*?)[ \t]*$/i;
 const STRING_NAME = /^[A-Ga-g][#b]?$/;
-const USUAL_TUNING = 'e B G D A E';   // high string first, as in the Tuning box
+const USUAL_TUNING = 'e B G D A E';   // high string first, as the rows of a tab line are
 
 // The string names a tuning line gives, in the order it has them, or null if the line is not one.
 function tuningSaid(line) {
@@ -1258,7 +1528,13 @@ function toText(doc = state, bare = false) {
     });
     return kept.length > 0;
   };
-  for (const sys of doc.systems) {
+  // The notes above the tab come first, with the blank lines inside them left as they are.
+  const opening = ownLines(doc.opening || '');
+  if (opening.length) {
+    for (let n = doc.openingGap || 0; n > 0; n--) out.push('');
+    out.push(...opening);
+  }
+  doc.systems.forEach((sys, s) => {
     const after = sections(sys.above);
     // A tab line's own text sits right on its rows and is known by that, so a
     // blank line under the section above is enough. Text with a blank line in
@@ -1266,10 +1542,12 @@ function toText(doc = state, bare = false) {
     const label = after ? tidy(sys.label) : sys.label === '' ? [] : sys.label.split('\n');
     // Where the file has two blank lines above such text, a blank line between it and the rows is the file's too.
     if (after && label.length && sys.gap >= 2 && /\n[ \t]*$/.test(sys.label)) label.push('');
-    gap(sys, sys.gap, after && label.length ? (label.includes('') ? 2 : 1) : 0);
+    // The first tab line is a blank line under the notes above the tab, which would otherwise read as its own text.
+    const under = !after && s === 0 && opening.length ? 1 : 0;
+    gap(sys, sys.gap, after && label.length ? (label.includes('') ? 2 : 1) : under);
     out.push(...label);
     doc.tuning.forEach((_, r) => out.push(rowText(sys, r, doc)));
-  }
+  });
   const after = sections(doc.below);
   const notes = after ? tidy(doc.notes) : doc.notes === '' ? [] : doc.notes.split('\n');
   if (notes.length) {
@@ -1286,9 +1564,13 @@ function toText(doc = state, bare = false) {
 // under the line before it, and what starts a section of the song has one
 // more. The closing notes are looked up by the tab itself.
 function usualGaps(doc = state) {
-  const starts = new Set(songSections(doc).slice(1).map(part => part.at));
+  const parts = songSections(doc);
+  const starts = new Set(parts.slice(1).map(part => part.at));
+  // With notes above the tab, the first section of the song has something above it too.
+  const opened = (doc.opening || '').trim() !== '';
+  if (opened && parts.length && parts[0].name !== null) starts.add(parts[0].at);
   const gaps = new Map();
-  let any = false;   // whether anything stands above
+  let any = opened;   // whether anything stands above
   const sections = list => {
     let some = false;
     for (const sec of list || []) {
@@ -1362,17 +1644,20 @@ function setSequence(seq) {
 function songSections(doc = state) {
   const seq = sequence(doc);
   const heads = seq.map(item => (item.sec ? item.sec.text : item.sys.label).split('\n').find(line => SECTION.test(line)));
+  // A chord legend starts a section too, called Chords, which the chord chart
+  // under it is then in. It has no heading to say a number of times in.
+  const shapes = seq.map(item => Boolean(item.sec) && isShapes(item.sec.text));
   const out = [];
   let part = null;
   seq.forEach((item, q) => {
-    let owns = false;
-    if (heads[q]) {
+    let owns = shapes[q];
+    if (!owns && heads[q]) {
       owns = Boolean(item.sys);
-      for (let k = q + 1; !owns && k < seq.length && !heads[k]; k++) owns = Boolean(seq[k].sys);
+      for (let k = q + 1; !owns && k < seq.length && !heads[k] && !shapes[k]; k++) owns = Boolean(seq[k].sys);
     }
     if (owns || !part) {
-      const said = owns ? headingSaid(heads[q]) : { name: null, times: 1 };
-      part = { at: item.sec || item.sys, name: said.name, times: said.times, items: [], lines: [] };
+      const said = shapes[q] ? { name: 'Chords', times: 1 } : owns ? headingSaid(heads[q]) : { name: null, times: 1 };
+      part = { at: item.sec || item.sys, name: said.name, times: said.times, shapes: shapes[q], items: [], lines: [] };
       out.push(part);
     }
     part.items.push(item);
@@ -1533,6 +1818,14 @@ function fromText(text) {
   }
   let first = true;  // no tab line has been read yet
   let block = [];    // text lines since the last tab line
+  // A stretch of text, divided up. The page's first stretch begins with the notes above the tab.
+  const region = (stretch, aboveLine) => {
+    if (doc.systems.length) return splitRegion(stretch, aboveLine);
+    const top = splitOpening(stretch, aboveLine);
+    doc.opening = top.text;
+    doc.openingGap = top.gap;
+    return splitRegion(top.rest, aboveLine);
+  };
   let i = 0;
   while (i < lines.length) {
     if (!STRING_LINE.test(lines[i])) {
@@ -1582,7 +1875,7 @@ function fromText(text) {
     if (strings && run.length % strings === 0) {
       for (let k = 0; k < run.length; k += strings) {
         const parsed = parseRows(run.slice(k, k + strings).map(m => m[3]), strings);
-        const text = k === 0 ? splitRegion(block, true) : { sections: [], rest: '', gap: 0 };
+        const text = k === 0 ? region(block, true) : { sections: [], rest: '', gap: 0 };
         doc.systems.push({ above: text.sections, label: text.rest, gap: text.gap, width: lineWidth(parsed), cols: parsed });
       }
       block = [];
@@ -1592,7 +1885,7 @@ function fromText(text) {
       i = j;
     }
   }
-  const closing = splitRegion(block);
+  const closing = region(block, false);
   doc.below = closing.sections;
   doc.notes = closing.rest;
   doc.notesGap = closing.gap;
@@ -1609,6 +1902,7 @@ function fromText(text) {
     if (thing.gap === usual.get(thing)) delete thing.gap;
   }
   if (doc.notes === '' || doc.notesGap === usual.get(doc)) delete doc.notesGap;
+  if (!doc.openingGap) delete doc.openingGap;
   doc.step = said.step || inferStep(doc) || prefs.step;   // as the file says, or else as its tab lines are written
   return doc;
 }
@@ -1705,11 +1999,20 @@ function loadPrefs() {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY)) || {};
     prefs.step = clamp(parseInt(saved.step, 10) || 2, 1, 16);
     prefs.auto = saved.auto === true;
-    prefs.insert = saved.insert !== false;
+    // Insert mode is off until it is turned on. Settings saved before that was so
+    // (they have no v) hold an on that nobody chose, so it does not count.
+    prefs.insert = saved.v >= 2 && saved.insert === true;
     prefs.last = typeof saved.last === 'string' ? saved.last : '';
     prefs.theme = saved.theme in THEMES ? saved.theme : 'System';
-    prefs.voice = saved.voice in VOICES ? saved.voice : 'Plucked string';
+    // Clean electric is the sound until another is picked. Settings saved before
+    // that was so (v under 4) hold a Plucked string that was only the sound the
+    // app started with then, so it does not count.
+    prefs.voice = saved.voice in VOICES && (saved.v >= 4 || saved.voice !== 'Plucked string') ? saved.voice : 'Clean electric';
     prefs.scroll = clamp(parseInt(saved.scroll, 10) || 10, 1, SCROLL_LEVELS);
+    // The notation legend is off until it is turned on. Settings saved before
+    // that was so (v under 3) hold an on that nobody chose, so it does not count.
+    prefs.legend = saved.v >= 3 && saved.legend === true;
+    prefs.keys = saved.keys !== false;
     prefs.play = saved.play && typeof saved.play === 'object' ? saved.play : {};
   } catch (err) { /* defaults */ }
 }
@@ -1860,6 +2163,7 @@ async function openTab(name) {
   // file itself is left as it was until the tab is next changed.
   state.systems.forEach(sys => padMeasures(sys));
   state.systems.forEach(fit);
+  syncShapes(true);   // and a chord chart with no legend gets one, on the same terms
   current = name;
   fileText = text;
   savedText = toText();
@@ -2254,6 +2558,181 @@ function chartText(lines) {
   return out.join('\n');
 }
 
+/* ---------- the chord legend ----------
+   A chord chart has a legend at its top: every chord in it, with how the
+   chord is fingered, low string first. The chords stand in the order they
+   first come in the song, in three columns that are read downwards, one
+   column after the other. In the file, for a song that goes A, Bm, Dmaj7,
+   C#m, F#m, E:
+
+     Chords (E A D G B e):
+     A       x02220       Dmaj7   xx0222       F#m     244222
+     Bm      x24432       C#m     x46654       E       ??????
+
+   It is a block of its own, which begins at that first line and ends at the
+   next blank one. With a capo on, its first line says which fret, since the
+   shapes are then counted from the capo:
+
+     Chords (E A D G B e, relative to capo 1):
+
+   The page writes that line from the Capo box and keeps it in step with it.
+   The page keeps the names and their order too: a chord put into
+   the chart takes its place in the legend with ?????? for its shape, to be
+   filled in. The shapes are only ever typed, on the page or in the file. A
+   chord taken out of the chart stays in the legend, after the chords of the
+   song, until it is taken out there too. The chords of a chart are those
+   written over its words, not the names over the measures of a tab line. */
+
+const SHAPE_COLUMNS = 3;
+
+const SHAPES = /^[ \t]*Chords[ \t]*\([^)\n]*\)[ \t]*:[ \t]*$/i;
+const isShapes = text => SHAPES.test(text.split('\n', 1)[0]);
+const UNSHAPED = /^[?_]+$/;   // a shape that is still to be filled in
+
+// A legend's chords, in its order: [{ name, shape }], the shape '' when it is not filled in.
+// A name starts with a note's letter, and what follows it up to the next name is its shape.
+// The order is down the first column, then down the next, as shapesText() writes it.
+function readShapes(text) {
+  const rows = [];
+  let last = null;
+  for (const line of text.split('\n').slice(1)) {
+    const row = [];
+    for (const word of line.split(/\s+/).filter(Boolean)) {
+      if (/^[A-G]/.test(word)) row.push(last = { name: word, shape: '' });
+      else if (last && !UNSHAPED.test(word)) last.shape = last.shape ? `${last.shape}-${word}` : word;   // a shape written with spaces in it, as for frets past the ninth
+    }
+    if (row.length) rows.push(row);
+  }
+  const out = [];
+  for (let c = 0; rows.some(row => c < row.length); c++) {
+    for (const row of rows) if (c < row.length) out.push(row[c]);
+  }
+  return out;
+}
+
+// A shape as typed into its box, made fit to be read back: all one word, and not one that reads as a chord's name.
+const shapeTyped = value => {
+  const word = value.trim().replace(/\s+/g, '-').replace(/^[A-G]+/, '');
+  return UNSHAPED.test(word) ? '' : word;
+};
+
+// How wide the names and the shapes of a legend are written, in characters: as in the sample above, or wider for longer ones.
+function shapeWidths(entries, doc = state) {
+  const blank = '?'.repeat(doc.tuning.length);
+  return {
+    blank,
+    name: Math.max(8, ...entries.map(e => e.name.length + 2)),
+    shape: Math.max(13, ...entries.map(e => (e.shape || blank).length + 7)),
+  };
+}
+
+function shapesText(entries, doc = state) {
+  const w = shapeWidths(entries, doc);
+  // With a capo on, the first line says so: the shapes are counted from the capo, as the tab's own frets are.
+  const capo = Number.isInteger(doc.capo) && doc.capo > 0 ? `, relative to capo ${doc.capo}` : '';
+  const out = [`Chords (${[...doc.tuning].reverse().join(' ')}${capo}):`];
+  // Each column is filled to the bottom before the next is begun, so a row is every `rows`th chord.
+  const rows = shapeRows(entries.length);
+  for (let r = 0; r < rows; r++) {
+    const row = entries.filter((e, k) => k % rows === r);
+    out.push(row.map(e => e.name.padEnd(w.name) + (e.shape || w.blank).padEnd(w.shape)).join('').trimEnd());
+  }
+  return out.join('\n');
+}
+
+// How many rows a legend of so many chords has.
+const shapeRows = count => Math.ceil(count / SHAPE_COLUMNS);
+
+// A legend's chords in the order they first come in the song. The ones the song no longer has follow, in the order they had.
+function shapesInOrder(entries, used) {
+  const place = e => {
+    const at = used.indexOf(e.name);
+    return at < 0 ? used.length : at;
+  };
+  return entries.map((e, k) => ({ e, k })).sort((a, b) => place(a.e) - place(b.e) || a.k - b.k).map(x => x.e);
+}
+
+// The chords of the chord chart, each once, in the order they first come.
+function chordsUsed(doc = state) {
+  const seen = [];
+  const take = text => {
+    for (const line of parseChart(text)) {
+      for (const chord of placeChords(line.chords)) {
+        if (/^[A-G]/.test(chord.name) && !seen.includes(chord.name)) seen.push(chord.name);
+      }
+    }
+  };
+  take(doc.opening || '');
+  for (const item of sequence(doc)) if (item.sec && !isShapes(item.sec.text)) take(item.sec.text);
+  take(doc.notes);
+  return seen;
+}
+
+// Keeps the legend in step with the chart: every chord of the chart is in
+// it, in the order the chords first come in the song, and it is written out
+// the one way. With `make`, a chart with chords
+// and no legend gets one, above its first block, a chord that has left the
+// chart before its shape was filled in leaves the legend too, and a legend
+// left with no chords at all goes. Those rearrange the page, so they wait
+// until the typing has stopped. Returns 2 when a legend was made or taken
+// away, 1 when one was only written afresh, and 0 when nothing changed.
+function syncShapes(make, doc = state) {
+  const used = chordsUsed(doc);
+  const lists = [...doc.systems.map(sys => sys.above || []), doc.below || []];
+  let list = lists.find(secs => secs.some(sec => isShapes(sec.text)));
+  let home = list ? list.find(sec => isShapes(sec.text)) : null;
+  let made = false;
+  if (!home) {
+    if (!make || !used.length) return 0;
+    const has = sec => !isShapes(sec.text) && parseChart(sec.text).some(line => line.chords.length);
+    // A heading typed into the notes above the tab starts a block there, which
+    // is how the file will be read. It is one from here on, so that the legend
+    // can go above it.
+    const open = (doc.opening || '').split('\n');
+    const head = open.findIndex(line => SECTION.test(line));
+    if (head >= 0) {
+      if (lists[0][0]) delete lists[0][0].gap;
+      lists[0].unshift({ text: open.slice(head).join('\n') });
+      doc.opening = open.slice(0, head).join('\n');
+    }
+    // Chords in the notes above the tab alone: right below those. In the closing notes alone: right above those.
+    const top = parseChart(doc.opening || '').some(line => line.chords.length);
+    list = lists.find(secs => secs.some(has)) || (top ? lists[0] : doc.below);
+    let at = list.findIndex(has);
+    if (at < 0) at = top ? 0 : list.length;
+    while (at > 0 && isChart(list[at - 1].text)) at--;   // above the chart's first block, which may be a heading with no chords
+    home = { text: '' };
+    if (list[at]) delete list[at].gap;
+    list.splice(at, 0, home);
+    made = true;
+  }
+  let entries = readShapes(home.text);
+  if (make) entries = entries.filter(e => e.shape || used.includes(e.name));
+  for (const name of used) if (!entries.some(e => e.name === name)) entries.push({ name, shape: '' });
+  entries = shapesInOrder(entries, used);
+  if (make && !entries.length) {
+    const at = list.indexOf(home);
+    list.splice(at, 1);
+    if (list[at]) delete list[at].gap;
+    return 2;
+  }
+  const text = shapesText(entries, doc);
+  if (made || text !== home.text) {
+    home.text = text;
+    return made ? 2 : 1;
+  }
+  return 0;
+}
+
+// How the legend says each chord is fingered: name -> shape, for the shapes that are filled in.
+function shapesNow(doc = state) {
+  for (const secs of [...doc.systems.map(sys => sys.above || []), doc.below || []]) {
+    const home = secs.find(sec => isShapes(sec.text));
+    if (home) return new Map(readShapes(home.text).filter(e => e.shape).map(e => [e.name, e.shape]));
+  }
+  return new Map();
+}
+
 let charPixels = 0;
 function charWidth() {
   if (!charPixels) {
@@ -2266,6 +2745,89 @@ function charWidth() {
   }
   return charPixels;
 }
+
+// The pointer on a chord of the chart shows how the legend says it is
+// fingered, in a small box over the chord, with a button that plays the
+// chord, and stops it while it sounds. A chord with no shape in the legend
+// shows what a press does instead. The box stays while the pointer is on the
+// chord or on the box, and goes at once when the chord is pressed, to be
+// changed or dragged.
+const CHORD_HINT = 'Drag to move. Click to change.';
+const chordTip = { box: null, btn: null, text: null, chip: null, name: '', shape: '', timer: 0, rings: null };   // rings: { name, list }, the chord its button last played and the notes of it
+
+// The frets of a shape, low string first: a number for a string that is
+// played, null for one that is not. A shape is one character a string, or,
+// written with spaces for frets past the ninth, one word a string.
+function shapeFrets(shape, doc = state) {
+  const words = shape.includes('-') ? shape.split('-') : [...shape];
+  return words.slice(0, doc.tuning.length).map(word => (/^\d{1,2}$/.test(word) && Number(word) <= MAX_FRET ? Number(word) : null));
+}
+// Whether the chord the box is for is the one sounding, from its button.
+const chordRings = () => Boolean(chordTip.rings) && chordTip.rings.list === preview && preview.length > 0 && chordTip.rings.name === chordTip.name;
+function showChordPlay() {
+  const { btn } = chordTip;
+  if (!btn) return;
+  const on = chordRings();
+  btn.innerHTML = on ? STOP_ICON : PLAY_ICON;
+  btn.title = on ? 'Stop' : `Play ${chordTip.name}`;
+  btn.setAttribute('aria-label', btn.title);
+}
+function chordTipBox() {
+  if (chordTip.box) return chordTip.box;
+  const box = document.createElement('div');
+  box.className = 'chd-tip';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'chd-play';
+  const text = document.createElement('span');
+  box.append(btn, text);
+  box.addEventListener('mouseenter', () => clearTimeout(chordTip.timer));
+  box.addEventListener('mouseleave', leaveChordTip);
+  box.addEventListener('mousedown', e => e.preventDefault());   // whatever is being typed in stays the place that is typed in
+  btn.addEventListener('click', () => {
+    if (chordRings()) hushPreview();
+    else playShape(chordTip.name, chordTip.shape);
+  });
+  document.body.append(box);
+  Object.assign(chordTip, { box, btn, text });
+  return box;
+}
+function placeChordTip() {
+  const { box, chip } = chordTip;
+  if (!chip) return;
+  if (!chip.isConnected) { hideChordTip(); return; }
+  const on = chip.getBoundingClientRect();
+  const own = box.getBoundingClientRect();
+  const top = on.top - own.height - 4;
+  box.style.top = (top < 4 ? on.bottom + 4 : top) + 'px';   // under the chord when there is no room over it
+  box.style.left = clamp(on.left - 5, 4, Math.max(4, window.innerWidth - own.width - 4)) + 'px';   // its button right over the chord's first letter
+}
+function showChordTip(chip) {
+  clearTimeout(chordTip.timer);
+  const name = chip.textContent;
+  const shape = shapesNow().get(name);
+  chip.title = shape ? '' : CHORD_HINT;
+  if (!shape) { hideChordTip(); return; }
+  const box = chordTipBox();
+  Object.assign(chordTip, { chip, name, shape });
+  chordTip.text.textContent = shape;
+  chordTip.btn.hidden = !shapeFrets(shape).some(fret => fret !== null);   // nothing to play in it
+  showChordPlay();
+  box.hidden = false;
+  placeChordTip();
+}
+function hideChordTip() {
+  clearTimeout(chordTip.timer);
+  chordTip.chip = null;
+  if (chordTip.box) chordTip.box.hidden = true;
+}
+// The pointer has left the chord, or the box: the box goes in a moment, unless the pointer was on its way from one to the other.
+function leaveChordTip() {
+  clearTimeout(chordTip.timer);
+  chordTip.timer = setTimeout(hideChordTip, 200);
+}
+window.addEventListener('scroll', placeChordTip, true);   // it stays with its chord while the page moves
+window.addEventListener('resize', hideChordTip);
 
 // One chord chart on the page. `write` is handed the plain text whenever it changes.
 function chartEditor(write, name) {
@@ -2294,6 +2856,7 @@ function chartEditor(write, name) {
   const paint = () => {
     // A chart that starts with a heading, with no chord over it, has nothing in the room above its first line.
     root.classList.toggle('headed', lines.length > 0 && isHead(0) && !lines[0].chords.length);
+    const tipped = chordTip.chip && lanes.contains(chordTip.chip) ? chordTip.chip.at : null;   // the chord the pointer's box is for
     lanes.querySelectorAll('.chd').forEach(chip => chip.remove());
     lines.forEach((line, i) => {
       for (const chord of placeChords(line.chords)) {
@@ -2303,11 +2866,17 @@ function chartEditor(write, name) {
         chip.textContent = chord.name;
         chip.style.top = i * CHART_LINE + 'px';
         chip.style.left = chord.at + 'ch';
-        chip.title = 'Drag to move. Click to change.';
+        chip.title = CHORD_HINT;
         chip.at = { line: i, col: chord.at, ref: chord.ref };
         lanes.append(chip);
       }
     });
+    if (tipped) {
+      // The box stays with its chord when the chords are drawn afresh, and goes when the chord has.
+      const again = [...lanes.querySelectorAll('.chd')].find(chip => chip.at.ref === tipped.ref || (chip.at.line === tipped.line && chip.at.col === tipped.col && chip.textContent === chordTip.name));
+      if (again && again.textContent === chordTip.name) { chordTip.chip = again; placeChordTip(); }
+      else hideChordTip();
+    }
   };
   const save = () => {
     shown = chartText(lines);
@@ -2467,8 +3036,14 @@ function chartEditor(write, name) {
     }
     return best;
   };
+  lanes.addEventListener('mouseover', e => {
+    const chip = e.target.closest('.chd');
+    if (chip && !e.buttons) showChordTip(chip);   // not in the middle of a press or a drag
+  });
+  lanes.addEventListener('mouseout', e => { if (e.target.closest('.chd')) leaveChordTip(); });
   lanes.addEventListener('mousedown', e => {
     const pressed = e.target.closest('.chd');
+    if (pressed) hideChordTip();
     if (!pressed || e.button !== 0) return;
     e.preventDefault();
     const { line, ref } = pressed.at;
@@ -2636,6 +3211,44 @@ function chartEditor(write, name) {
 let built = null;   // what is on the page for each tab line, or null when it must be rebuilt
 let builtSecs = [];   // and for each text section, in page order
 let picked = null;   // the text section that is selected, when one is and not a tab line
+
+/* Whose buttons show. One tab line or block at a time shows the buttons
+   beside it: the one the mouse pointer is on, or, once a key is pressed, the
+   one the cursor is on (or the block that is selected). So they go with
+   whichever of the two was used last. While the pointer is between lines or
+   off the sheet they stay on the line it was on last, so the buttons in the
+   margin can be reached. A button acts on its own line, and after a move the
+   buttons go with the line until the pointer itself moves. */
+let hovered = null;     // the tab line or block (its object in the tab) the pointer was on last, or null once a key is pressed
+let pointerAt = null;   // where the pointer was last seen, to tell its moving from the page moving under it
+
+function buttonsOn() {
+  if (hovered && (state.systems.includes(hovered) || builtSecs.some(b => b.sec === hovered))) return hovered;
+  return picked || state.systems[cur.s] || null;
+}
+
+function showButtons() {
+  if (!built) return;
+  const on = buttonsOn();
+  for (const b of builtSecs) b.root.classList.toggle('active', on === b.sec);
+  state.systems.forEach((sys, i) => {
+    const b = built[i];
+    if (!b) return;
+    b.root.classList.toggle('active', on === sys);
+    if (on === sys) b.root.style.setProperty('--sb', `${b.scroll.offsetHeight - b.scroll.clientHeight}px`);   // its scroll bar, when it shows one
+  });
+}
+
+// The pointer is on this part of the page. In a tab line or a block, that one has the buttons now.
+function hoverOn(el) {
+  const root = el && el.closest ? el.closest('.sys, .sec') : null;
+  if (!root || !built || !sheet.contains(root)) return;
+  const b = root.matches('.sec') ? builtSecs.find(x => x.root === root) : null;
+  const over = b ? b.sec : state.systems[Number(root.dataset.s)];
+  if (!over || over === hovered) return;
+  hovered = over;
+  showButtons();
+}
 const SECTION_TOOLS = [
   ['up', 'Move this block up'],
   ['down', 'Move this block down'],
@@ -2659,8 +3272,7 @@ const ICONS = {
   add: icon('<path d="M8 3v10M3 8h10"/>'),
   chart: icon('<path d="M3 4h3M9.5 4h3"/><path d="M3 8.5h10M3 12.5h7"/>'),   // two chords over two lines of words
   copy: icon('<rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 3v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1H4"/>'),
-  more: icon('<path d="M8 3v10M3 8h10"/>'),
-  less: icon('<path d="M3 8h10"/>'),  del: icon('<path d="M2.5 4.5h11"/><path d="M6 4.5V3a.8.8 0 0 1 .8-.8h2.4A.8.8 0 0 1 10 3v1.5"/><path d="M3.8 4.5l.6 8.3a1 1 0 0 0 1 .9h5.2a1 1 0 0 0 1-.9l.6-8.3"/><path d="M6.7 7v4.2M9.3 7v4.2"/>'),
+  del: icon('<path d="M2.5 4.5h11"/><path d="M6 4.5V3a.8.8 0 0 1 .8-.8h2.4A.8.8 0 0 1 10 3v1.5"/><path d="M3.8 4.5l.6 8.3a1 1 0 0 0 1 .9h5.2a1 1 0 0 0 1-.9l.6-8.3"/><path d="M6.7 7v4.2M9.3 7v4.2"/>'),
 };
 
 let into = sheet;   // the box that the block being built goes in
@@ -2683,7 +3295,7 @@ function build() {
     }
     if (part.lines.length) {
       into.innerHTML = `<button type="button" class="tool playpart" data-part="${k}"></button>` +
-        (part.name !== null ? `<select class="reps" data-part="${k}" aria-label="Times this section is played"></select>` : '');
+        (part.name !== null && !part.shapes ? `<select class="reps" data-part="${k}" aria-label="Times this section is played"></select>` : '');
     }
     sheet.append(into);
     for (const item of part.items) {
@@ -2706,7 +3318,12 @@ function buildSection(sec, q, first, last) {
   line.className = 'line';
   let chart = null;
   let plain = null;
-  if (isChart(sec.text)) {
+  let shapes = null;
+  if (isShapes(sec.text)) {
+    root.classList.add('plain');
+    shapes = shapesEditor(text => { sec.text = text; commit(false); });
+    shapes.load(sec.text);
+  } else if (isChart(sec.text)) {
     chart = chartEditor(text => { sec.text = text; commit(false); }, 'Chord chart block');
     chart.load(sec.text);
   } else {
@@ -2733,6 +3350,7 @@ function buildSection(sec, q, first, last) {
   const acts = document.createElement('div');
   acts.className = 'acts';
   for (const [act, title] of SECTION_TOOLS) {
+    if (shapes && act === 'copy') continue;   // one legend to a chart
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'tool';
@@ -2753,16 +3371,130 @@ function buildSection(sec, q, first, last) {
     '<button type="button" class="yes" data-act="del-yes" title="Delete the block">Delete</button></span>';
   const scroll = document.createElement('div');   // a block too wide for the sheet scrolls in here, beside its buttons
   scroll.className = 'scroll';
-  scroll.append(chart ? chart.root : plain);
-  line.append(scroll, acts, trash);
+  scroll.append(shapes ? shapes.root : chart ? chart.root : plain);
+  if (shapes) line.append(scroll, acts);   // it cannot be deleted: the chart's chords would bring it straight back, with its shapes gone
+  else line.append(scroll, acts, trash);
   root.append(line);
   into.append(root);
-  return { sec, root, chart, plain };
+  return { sec, root, chart, plain, shapes };
+}
+
+// The chord legend on the page. `write` is handed its text whenever a shape is typed or a chord taken out.
+function shapesEditor(write) {
+  const root = document.createElement('div');
+  root.className = 'shapes';
+  root.setAttribute('role', 'group');
+  root.setAttribute('aria-label', 'Chord legend');
+  const head = document.createElement('div');
+  head.className = 'shapes-head';
+  head.title = 'The chords of the chord chart, and how each is fingered, low string first. With a capo on, the frets are counted from the capo. The page keeps the list. The shapes are yours to type.';
+  const grid = document.createElement('div');
+  grid.className = 'shapes-grid';
+  root.append(head, grid);
+
+  let shown = null;   // the text the page currently shows
+  let entries = [];
+  const save = () => {
+    shown = shapesText(entries);
+    write(shown);
+  };
+  const draw = () => {
+    const w = shapeWidths(entries);
+    head.textContent = shown.split('\n', 1)[0];
+    grid.textContent = '';
+    grid.style.gridTemplateRows = `repeat(${Math.max(1, shapeRows(entries.length))}, auto)`;   // read down each column, as the file is written
+    for (const entry of entries) {
+      const cell = document.createElement('div');
+      cell.className = 'shape';
+      cell.style.width = `${w.name + w.shape}ch`;
+      cell.entry = entry;
+      const name = document.createElement('span');
+      name.className = 'nm';
+      name.textContent = entry.name;
+      name.style.width = `${w.name}ch`;
+      const box = document.createElement('input');
+      box.className = 'sh';
+      box.type = 'text';
+      box.spellcheck = false;
+      box.autocomplete = 'off';
+      box.setAttribute('autocorrect', 'off');
+      box.setAttribute('autocapitalize', 'off');
+      box.setAttribute('aria-label', `How ${entry.name} is fingered, low string first`);
+      box.placeholder = w.blank;
+      box.value = entry.shape;
+      const fit = () => { box.style.width = `${Math.max(w.blank.length, box.value.length + 1)}ch`; };
+      fit();
+      box.addEventListener('input', () => {
+        fieldUndoPoint(box);
+        entry.shape = shapeTyped(box.value);
+        fit();
+        save();
+      });
+      // Once the typing has left the box, the row is set out again as the file has it.
+      box.addEventListener('blur', () => {
+        box.value = entry.shape;
+        fit();
+        setTimeout(() => { if (root.isConnected && grid.contains(box) && !root.contains(document.activeElement)) draw(); }, 0);
+      });
+      box.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); box.blur(); }
+        else if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
+          e.preventDefault();
+          const boxes = [...grid.querySelectorAll('.sh')];
+          const next = boxes[boxes.indexOf(box) + 1];
+          if (next) { next.focus(); next.select(); } else box.blur();
+        }
+      });
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'rm';
+      rm.tabIndex = -1;
+      rm.textContent = '×';
+      rm.title = `${entry.name} is not in the chord chart. Take it out of the legend.`;
+      rm.setAttribute('aria-label', rm.title);
+      rm.addEventListener('click', () => {
+        snapshot();
+        entries.splice(entries.indexOf(entry), 1);
+        save();
+        if (root.isConnected) draw();
+      });
+      cell.append(name, box, rm);
+      grid.append(cell);
+    }
+    mark(marked);
+  };
+  // Which of its chords the chart has. The others are shown as no longer in it.
+  let marked = null;
+  function mark(used) {
+    marked = used;
+    for (const cell of grid.children) {
+      const out = Boolean(used) && !used.includes(cell.entry.name);
+      cell.classList.toggle('unused', out);
+      cell.title = out ? `${cell.entry.name} is not in the chord chart` : '';
+    }
+  }
+
+  return {
+    root,
+    shown: () => shown,
+    load(text) {
+      shown = text;
+      entries = readShapes(text);
+      draw();
+    },
+    mark,
+    focus() {
+      const box = grid.querySelector('.sh:placeholder-shown') || grid.querySelector('.sh');
+      if (box) box.focus();
+      root.scrollIntoView({ block: 'nearest' });
+    },
+  };
 }
 
 function focusSection(sec, index = 0) {
   const b = builtSecs.find(x => x.sec === sec);
   if (!b) return;
+  if (b.shapes) { b.shapes.focus(); return; }
   if (b.chart) { b.chart.focus(index); return; }
   const at = Math.min(index, b.plain.value.length);
   b.plain.focus();
@@ -2812,14 +3544,6 @@ function buildLine(i, first, last) {
       if (act === 'add') btn.setAttribute('aria-haspopup', 'menu');
       tools.append(btn);
     }
-    const grow = document.createElement('div');
-    grow.className = 'grow';
-    grow.innerHTML =
-      `<button type="button" class="tool" data-act="less" title="Remove the last measure of this line" aria-label="Remove the last measure of line ${i + 1}">${ICONS.less}</button>` +
-      `<button type="button" class="tool" data-act="more" title="Add a measure to the end of this line" aria-label="Add a measure to the end of line ${i + 1}">${ICONS.more}</button>` +
-      '<span class="ask" role="alertdialog" aria-label="Remove the last measure?"><span>Remove the last measure?</span>' +
-      '<button type="button" class="no" data-act="less-no" title="Keep the measure">Cancel</button>' +
-      '<button type="button" class="yes" data-act="less-yes" title="Remove the measure and what is in it">Remove</button></span>';
     const trash = document.createElement('div');
     trash.className = 'trash';
     trash.innerHTML =
@@ -2835,51 +3559,71 @@ function buildLine(i, first, last) {
     wide.className = 'wide';
     wide.append(chart ? chart.root : label, rows);
     scroll.append(wide);
-    line.append(scroll, tools, grow, trash);
+    line.append(scroll, tools, trash);
     root.append(line);
     into.append(root);
-    return { root, label, chart, rows, scroll, more: grow.querySelector('[data-act="more"]'), less: grow.querySelector('[data-act="less"]'), html: '' };
+    return { root, label, chart, rows, scroll, html: '' };
   }
 }
 
-// The text below the last line, on the same terms.
+// The notes above the first line and below the last, on the same terms. Each
+// is { plain } or { chart }, whichever is on the page for it. The notes above
+// are {} on a page with nothing for them to be above: one that is all closing
+// notes, where the box below is the only one.
+let lead = {};
 let tail = null;
 function buildTail() {
-  const box = $('tail');
+  tail = notesBox($('tail'), 'notes', 'Notes below the tab');
+  $('lead').textContent = '';
+  lead = sequence().length ? notesBox($('lead'), 'opening', 'Notes above the tab') : {};
+}
+
+// One of the two: `key` is where the tab keeps its text, and is the box's id.
+function notesBox(box, key, name) {
   box.textContent = '';
-  if (isChart(state.notes)) {
-    const chart = chartEditor(text => { state.notes = text; commit(false); }, 'Chord chart');
-    chart.load(state.notes);
+  const write = text => {
+    // Notes that come or go change what stands above the first thing on the
+    // page, so that is spaced the usual way from here on.
+    if (key === 'opening' && (state.opening.trim() === '') !== (text.trim() === '')) {
+      const top = sequence()[0];
+      if (top) delete (top.sec || top.sys).gap;
+      delete state.openingGap;
+    }
+    state[key] = text;
+    commit(false);
+  };
+  if (isChart(state[key])) {
+    const chart = chartEditor(write, 'Chord chart');
+    chart.load(state[key]);
     box.append(chart.root);
-    tail = { chart };
-    return;
+    return { chart };
   }
   const plain = document.createElement('textarea');
-  plain.id = 'notes';
+  plain.id = key;
   plain.className = 'text';
   plain.rows = 1;
   plain.wrap = 'off';
   plain.spellcheck = false;
   plain.setAttribute('autocorrect', 'off');
   plain.setAttribute('autocapitalize', 'off');
-  plain.placeholder = 'Notes below the tab (optional)';
-  plain.setAttribute('aria-label', 'Notes below the tab');
+  plain.placeholder = `${name} (optional)`;
+  plain.setAttribute('aria-label', name);
   plain.addEventListener('input', () => {
     fieldUndoPoint(plain);
-    state.notes = plain.value;
     sizeText(plain);
-    commit(false);
+    write(plain.value);
   });
   plain.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.preventDefault(); plain.blur(); }
   });
   box.append(plain);
-  tail = { plain };
-  setText(plain, state.notes);
+  setText(plain, state[key]);
+  return { plain };
 }
 
 // How the page's text is divided up, for telling whether that has changed.
 const arrangement = doc => JSON.stringify([
+  tidy(doc.opening || ''),
   doc.systems.map(sys => [sys.above.map(sec => tidy(sec.text)), tidy(sys.label)]),
   doc.below.map(sec => tidy(sec.text)),
   tidy(doc.notes),
@@ -2902,6 +3646,8 @@ function adoptText() {
   state.below = fresh.below;
   state.notes = fresh.notes;
   gapOf(state, 'notesGap', fresh);
+  state.opening = fresh.opening;
+  gapOf(state, 'openingGap', fresh);
   // A capo line typed at the very top of the page is the setting now. So is a
   // tuning line typed there, on a page with no tab lines for it to change.
   const retuned = !state.systems.length && fresh.tuning.join(' ') !== state.tuning.join(' ');
@@ -2925,13 +3671,24 @@ function adoptText() {
 // words, and back when it loses them.
 function checkModes() {
   if (!built) return;
-  const changed = adoptText() ||
+  const capo = state.capo;
+  const synced = syncShapes(true);   // a chart that has just got its first chord gets its legend now
+  const made = synced === 2;
+  const changed = adoptText() || made ||
     state.systems.some((sys, i) => Boolean(built[i].chart) !== isChart(sys.label)) ||
-    builtSecs.some(b => Boolean(b.chart) !== isChart(b.sec.text)) ||
-    Boolean(tail.chart) !== isChart(state.notes);
+    builtSecs.some(b => Boolean(b.shapes) !== isShapes(b.sec.text) || Boolean(b.chart) !== (!b.shapes && isChart(b.sec.text))) ||
+    Boolean(tail.chart) !== isChart(state.notes) ||
+    Boolean(lead.chart) !== (sequence().length > 0 && isChart(state.opening));
+  // A capo line typed at the top of the page has just become the setting, and the legend's first line says the capo.
+  const recapo = state.capo !== capo && syncShapes(false) > 0;
   if (changed) {
+    if (made) picked = null;
     built = null;
     render();
+    if (made || recapo) queueSave();
+  } else if (synced) {
+    render();
+    queueSave();
   }
 }
 
@@ -3049,6 +3806,7 @@ function closeAddMenu() {
   addFor.btn.setAttribute('aria-expanded', 'false');
   addFor = null;
   $('addmenu').hidden = true;
+  showButtons();   // they were kept beside the menu while it was open
 }
 
 function addFromMenu(what) {
@@ -3079,6 +3837,7 @@ function sectionAct(q, act, typing = true) {
   const item = seq[q];
   if (!item || !item.sec) return;
   if (!['up', 'down', 'copy', 'chart', 'add', 'del'].includes(act)) return;
+  if ((act === 'copy' || act === 'del') && isShapes(item.sec.text)) return;   // a chart has the one legend, and has it for as long as it has chords
   const to = act === 'up' ? q - 1 : q + 1;
   if ((act === 'up' || act === 'down') && (to < 0 || to >= seq.length)) return;
   snapshot();
@@ -3133,10 +3892,13 @@ function render() {
     if (boxes.length === parts.length) parts.forEach((part, k) => { if (part.name !== null && boxes[k].matches('.named')) boxes[k].setAttribute('aria-label', `Section: ${part.name}`); });
   }
   showRepeats();
+  const used = builtSecs.some(b => b.shapes) ? chordsUsed() : [];
   for (const b of builtSecs) {
-    if (!b.chart) setText(b.plain, b.sec.text);
+    if (b.shapes) {
+      if (b.shapes.shown() !== b.sec.text) b.shapes.load(b.sec.text);
+      b.shapes.mark(used);
+    } else if (!b.chart) setText(b.plain, b.sec.text);
     else if (b.chart.shown() !== b.sec.text) b.chart.load(b.sec.text);
-    b.root.classList.toggle('active', picked === b.sec);
   }
   state.systems.forEach((sys, i) => {
     const b = built[i];
@@ -3149,20 +3911,18 @@ function render() {
       setText(b.label, sys.label);
       if (document.activeElement !== b.label) b.label.classList.toggle('chords', chordNames(sys.label));
     } else if (b.chart.shown() !== sys.label) b.chart.load(sys.label);
-    b.root.classList.toggle('active', i === cur.s && !picked);   // only the selected line or section shows its buttons
-    b.more.disabled = !sysEmpty(sys) && lineWidth(sys.cols) + 1 + newMeasureWidth(sys) > MAX_WIDTH;
-    b.less.disabled = !sys.cols.some(isBar);   // a line's only measure stays
   });
   // How tall the strings are and how wide their names, for the buttons beside
   // a line and for keeping the cursor clear of the names on a wide one.
   sheet.style.setProperty('--rows-h', `${state.tuning.length * 22}px`);
   sheet.style.setProperty('--name-w', `${(labelWidth(state) + state.sep.length + 1) * charWidth()}px`);
-  const on = !picked && built[cur.s];
-  if (on) on.root.style.setProperty('--sb', `${on.scroll.offsetHeight - on.scroll.clientHeight}px`);   // its scroll bar, when it shows one
+  showButtons();   // on the pointer's line or the cursor's, whichever was used last
   // With a block selected, or the typing in a text box, the tab cursor is only outlined: one thing at a time looks live.
   sheet.classList.toggle('idle', Boolean(picked) || isField(document.activeElement));
-  if (!tail.chart) setText(tail.plain, state.notes);
-  else if (tail.chart.shown() !== state.notes) tail.chart.load(state.notes);
+  for (const [box, text] of [[lead, state.opening], [tail, state.notes]]) {
+    if (box.plain) setText(box.plain, text);
+    else if (box.chart && box.chart.shown() !== text) box.chart.load(text);
+  }
   $('undo').disabled = !undoStack.length;
   $('redo').disabled = !redoStack.length;
   const capo = $('capo');
@@ -3181,10 +3941,11 @@ function syncControls() {
   const set = (el, v) => { if (document.activeElement !== el) el.value = v; };
   document.title = current ? `${current} · Tab Writer` : 'Tab Writer';   // so the browser's own tab says which song this is
   set($('title'), current);
-  set($('tuning'), state.tuning.join(' '));
+  set($('tuning'), [...state.tuning].reverse().join(' '));   // low string first, as the file's tuning line has it
   set($('spacing'), state.step - 1);
   $('auto').checked = prefs.auto;
   $('insert').checked = prefs.insert;
+  showKeys();
   showTheme();
   const sound = playSettings();
   set($('tempo'), sound.tempo);
@@ -3192,14 +3953,46 @@ function syncControls() {
   $('unit').value = String(sound.unit);
   $('after').value = sound.chain ? 'continue' : 'stop';
   $('voice').value = prefs.voice;
+  showLegend();
   showScroll();
+}
+
+let shapesTimer = 0;
+function settleShapes() {
+  const on = document.activeElement;
+  if (!ready || !built || (on && on.closest && on.closest('.sheet .text, .sheet .chart, .sheet .shapes'))) return;   // checkModes() does it when the typing leaves
+  const synced = syncShapes(true);
+  if (synced === 2) { picked = null; built = null; settleNotes(); }
+  if (synced) {
+    render();
+    queueSave();
+  }
+}
+
+// Notes above the tab need something to be above. On a page left with
+// nothing but notes, they are all closing notes, as the file would be read.
+function settleNotes() {
+  if (state.opening == null) state.opening = '';
+  if (state.opening.trim() === '' || sequence().length) return;
+  state.notes = ownLines(state.opening).concat(state.notes.trim() === '' ? [] : ['', ...ownLines(state.notes)]).join('\n');
+  state.opening = '';
+  delete state.openingGap;
+  delete state.notesGap;
+  built = null;
 }
 
 function commit(scroll = true) {
   if (!state.below) state.below = [];
   for (const sys of state.systems) if (!sys.above) sys.above = [];
+  settleNotes();
   state.systems.forEach(sys => padMeasures(sys));
   state.systems.forEach(fit);
+  // The chord legend follows the chart as it is typed. Making one, or taking
+  // an empty one away, rearranges the page, so that is left until this key or
+  // click is over, and then until the typing is no longer in a text.
+  syncShapes(false);
+  clearTimeout(shapesTimer);
+  shapesTimer = setTimeout(settleShapes, 0);
   clampCursor();
   render();
   queueSave();
@@ -3566,12 +4359,12 @@ function measureRound(list, c) {
 // in characters from the start of its measure. The same rule as in stopsIn.
 const stepAfter = (from, to, n) => (to - from > 1 ? Math.max(from + n, to - 1 + Math.min(n, 2)) : from + n);
 
-// An r standing on its own is a rest: it holds a note position, and nothing
-// sounds there. Written right after a fret, as in 7b9r7, an r is a mark, the
-// release of a bend.
+// A tilde or an r standing on its own is a rest: it holds a note position, and
+// nothing sounds there. Written right after a fret they are marks: the tilde
+// in 7~ is vibrato, and the r in 7b9r7 is the release of a bend.
 const isRest = (list, c, r) => {
   const cell = i => (i >= 0 && i < list.length && !isBar(list[i]) ? list[i][r] : '');
-  return /^[rR]$/.test(cell(c)) && cell(c - 1) === '';
+  return /^[rR~]$/.test(cell(c)) && cell(c - 1) === '';
 };
 
 // The fret at this place is the one a bend goes up to, as the 9 in 7b9.
@@ -3952,90 +4745,7 @@ function ensureLine() {
   cur = { s: 0, c: startCol(state.systems[0].cols), r: 0 };
 }
 
-/* ---------- adding and removing measures ---------- */
-
-// The widths of a line's measures, in characters.
-function measureWidths(sys) {
-  const out = [0];
-  for (const col of sys.cols) {
-    if (isBar(col)) out.push(0);
-    else out[out.length - 1] += colWidth(col);
-  }
-  return out;
-}
-
-// How wide a measure added to a line should be: as wide as the one before it.
-// A line with no bar lines is one measure, unless it is wider than every
-// measure in the rest of the tab. Then it is a line that has not been divided
-// yet, and the new measure is as wide as the tab's usual one.
-function newMeasureWidth(sys) {
-  const own = measureWidths(sys);
-  if (own.length > 1) return own.filter(Boolean).pop() || 16;
-  const rest = state.systems.filter(s => s !== sys && s.cols.some(isBar)).flatMap(measureWidths).filter(Boolean);
-  if (!rest.length || own[0] <= Math.max(...rest)) return own[0];
-  const tally = new Map();
-  for (const w of rest) tally.set(w, (tally.get(w) || 0) + 1);
-  return [...tally].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
-}
-
-// A bar line and a blank measure go on the end of the line.
-function addMeasure(i) {
-  const sys = state.systems[i];
-  if (sysEmpty(sys)) {
-    // A blank line is one empty measure as wide as the line. Its second
-    // measure comes from dividing it in two, so the line stays the width it
-    // was and does not grow to twice that, off the edge of the sheet.
-    if (sys.cols.length < 3) return false;
-    snapshot();
-    sys.cols[Math.floor(sys.cols.length / 2)] = '|';
-    sys.width = lineWidth(sys.cols);
-    return true;
-  }
-  const w = newMeasureWidth(sys);
-  if (lineWidth(sys.cols) + 1 + w > MAX_WIDTH) return false;
-  snapshot();
-  if (!isBar(sys.cols[sys.cols.length - 1])) sys.cols.push('|');
-  for (let k = 0; k < w; k++) sys.cols.push(emptyCol());
-  sys.width = lineWidth(sys.cols);
-  return true;
-}
-
-// What taking the last measure off a line would remove: everything from its
-// last bar line on, and the names written above that stretch. Null when the
-// line is a single measure.
-function lastMeasure(sys) {
-  const from = sys.cols.lastIndexOf('|');
-  if (from < 0) return null;
-  const x = labelWidth(state) + state.sep.length + 1 + lineWidth(sys.cols.slice(0, from));
-  const lines = sys.label.split('\n');
-  const cuts = [];   // [line of the text above, character to cut it at]
-  if (!isChart(sys.label)) {
-    for (let k = lines.length - 1; k >= 0 && /^\s+\S/.test(lines[k]); k--) {
-      const hit = [...lines[k].matchAll(/\S+(?: \S+)*/g)].find(m => m.index >= x);
-      if (hit) cuts.push([k, hit.index]);
-    }
-  }
-  return { from, lines, cuts, blank: !cuts.length && sys.cols.slice(from + 1).every(colEmpty) };
-}
-
-function removeMeasure(i) {
-  const sys = state.systems[i];
-  const last = lastMeasure(sys);
-  if (!last) return false;
-  snapshot();
-  sys.cols = sys.cols.slice(0, last.from);
-  if (!sys.cols.length) sys.cols.push(emptyCol());
-  sys.width = lineWidth(sys.cols);
-  if (last.cuts.length) {
-    const emptied = new Set();
-    for (const [k, index] of last.cuts) {
-      last.lines[k] = last.lines[k].slice(0, index).replace(/\s+$/, '');
-      if (last.lines[k] === '') emptied.add(k);
-    }
-    sys.label = last.lines.filter((_, k) => !emptied.has(k)).join('\n');
-  }
-  return true;
-}
+/* ---------- adding and removing columns ---------- */
 
 function insertCol() {
   snapshot();
@@ -4216,10 +4926,11 @@ function applyTuning(text) {
   let labels = text.trim().split(/[\s,]+/).filter(Boolean);
   // Names run together, as in EADGBE.
   if (labels.length === 1 && /^(?:[A-Ga-g][#b]?){3,}$/.test(labels[0])) labels = labels[0].match(/[A-Ga-g][#b]?/g);
+  labels.reverse();   // the box has the low string first, and the rows of a tab line the high one
   if (!labels.length || labels.join(' ') === state.tuning.join(' ')) { syncControls(); return; }
   if (!tuningReads(labels)) {
     // The tab is left as it was, and the box goes back to the tuning it has.
-    toast('Tuning takes 3 to 12 note names, high string first, such as e B G D A E. It was not changed.');
+    toast('Tuning takes 3 to 12 note names, low string first, such as E A D G B e. It was not changed.');
     syncControls();
     return;
   }
@@ -4375,6 +5086,60 @@ function setPlaySetting(key, value) {
   syncControls();
 }
 
+// Play passes over slides. A column that holds nothing but slide marks is
+// not a place the marker visits, and it never makes a measure longer. A slide
+// into a note, the / in /5, is written in a column of its own, which pushes
+// its note and the rest of the measure along by a character. That column
+// takes no time, so the 5 sounds when it would have with no slide written,
+// and so does everything after it. A slide written after a fret, as in 5/7
+// or 7\, stands in the dashes that follow that note anyway, so it has moved
+// nothing and its column keeps its width.
+// A tilde or an r on its own is another matter: that is a rest, and a rest
+// lasts a step.
+const SLIDE = /^[\/\\]$/;
+function slideCols(list) {
+  const slides = new Set();   // columns of nothing but slide marks
+  const passed = new Set();   // those of them that take no time
+  const cell = (c, r) => (c >= 0 && c < list.length && !isBar(list[c]) ? list[c][r] : '');
+  list.forEach((col, c) => {
+    if (isBar(col) || colEmpty(col) || !col.every(v => v === '' || SLIDE.test(v))) return;
+    slides.add(c);
+    if (col.every((v, r) => v === '' || cell(c - 1, r) === '')) passed.add(c);
+  });
+  return { slides, passed };
+}
+
+// How a fret is played, read from the marks written against it on its string
+// in its measure. Play uses it to sound the note as it is written, in place
+// of plucking every fret alike:
+//   link  how it is reached from the fret before it, when a mark joins the
+//         two: 'hammer' (5h7), 'pull' (7p5), 'slide' (5/7, 7\5), 'bend'
+//         (7b9, and the way back down in 7b9r7)
+//   into  a slide into it with no note before, as in /5: how many frets away
+//         the slide starts, below zero for from below (\5 comes from above)
+//   off   a slide off it to nowhere, as in 7\: 1 for up, -1 for down
+//   vib   a tilde after it, as in 7~: vibrato
+// A tilde or an r on its own has no fret beside it, and is a rest.
+const LINKS = { h: 'hammer', p: 'pull', '/': 'slide', '\\': 'slide', s: 'slide', b: 'bend', '^': 'bend', r: 'bend' };
+function howPlayed(list, a, b, c, r) {
+  const cell = i => (i >= a && i < b ? list[i][r] : '');
+  const isFret = v => /^\d+$/.test(v);
+  const isMark = v => v !== '' && !isFret(v) && !/^[xX]$/.test(v);
+  const how = {};
+  let i = c - 1;
+  while (isMark(cell(i))) i--;
+  const before = i < c - 1 ? cell(c - 1).toLowerCase() : '';
+  if (before && isFret(cell(i))) how.link = LINKS[before];
+  else if (before === '/') how.into = -Math.min(1, Number(cell(c)));   // one fret, and an open string has nowhere lower to come from
+  else if (before === '\\') how.into = 1;
+  let j = c + 1;
+  let after = '';
+  while (isMark(cell(j))) after += cell(j++);
+  if (after.includes('~')) how.vib = true;
+  if (!isFret(cell(j)) && /^[\/\\]$/.test(after)) how.off = after === '/' ? 1 : -1;
+  return how;
+}
+
 // When everything in one section of the song is played, in steps from the
 // start of the section. `systems` is the section's tab lines. stops are the
 // positions the marker visits, notes are what sounds, and measures say where
@@ -4393,7 +5158,10 @@ function buildPlayback(capo, systems = state.systems) {
   systems.forEach(sys => {
     const s = state.systems.indexOf(sys);
     const list = sys.cols;
-    const xs = offsets(list);
+    // Where each column is in time: as on the page, but a slide that is passed over has no width.
+    const { slides, passed } = slideCols(list);
+    const xs = [0];
+    list.forEach((col, c) => xs.push(xs[c] + (passed.has(c) ? 0 : colWidth(col))));
     const barred = list.some(isBar);
     for (let a = 0; a <= list.length;) {
       let b = a;
@@ -4401,7 +5169,7 @@ function buildPlayback(capo, systems = state.systems) {
       if (b > a) {
         const filled = [];
         for (let c = a; c < b; c++) {
-          if (!colEmpty(list[c])) filled.push(c);
+          if (!colEmpty(list[c]) && !slides.has(c)) filled.push(c);
         }
         const first = filled.length ? xs[filled[0]] - xs[a] : -1;
         const last = filled.length ? xs[filled[filled.length - 1]] - xs[a] : -1;
@@ -4450,7 +5218,7 @@ function buildPlayback(capo, systems = state.systems) {
     }
     for (const c of m.filled) {
       m.list[c].forEach((v, r) => {
-        if (/^\d+$/.test(v)) notes.push({ t: t + (m.xs[c] - m.xs[m.a] - lead) / n, s: m.s, c, r, midi: open[r] + Number(v) + capo });
+        if (/^\d+$/.test(v)) notes.push({ t: t + (m.xs[c] - m.xs[m.a] - lead) / n, s: m.s, c, r, fret: Number(v), midi: open[r] + Number(v) + capo, ...howPlayed(m.list, m.a, m.b, c, r) });
       });
     }
     t += steps;
@@ -4693,8 +5461,48 @@ function followPlayback() {
   playing.frame = requestAnimationFrame(followPlayback);
 }
 
+// A slide. A finger sliding along a string does not move the pitch smoothly
+// the way a bend does: the string is stopped by one fret after another, so
+// the note goes up or down a fret at a time, with a short lean into each.
+// `pitch` is the playbackRate of the sound that slides, `speed` what it is at
+// before the slide, `frets` how far it goes (below zero for down), and `start`
+// and `end` when. `crossed` says at what part of that time the finger has
+// crossed a given part of the way, so that it is not the same speed all along.
+// SLIDE_PACE makes every slide longer (above 1) or shorter.
+const SLIDE_PACE = 0.6;
+const SETTLING = x => 0.5 - Math.sin(Math.asin(1 - 2 * x) / 3);   // onto a note: off slowly, quickest halfway, slowing as it lands
+const LEAVING = x => x ** 0.7;                                    // off a note to nowhere: gathering speed
+function slideAlong(pitch, speed, frets, start, end, crossed) {
+  const n = Math.abs(frets);
+  const way = Math.sign(frets);
+  pitch.setValueAtTime(speed, start);
+  for (let k = 1; k <= n; k++) {
+    const a = start + (end - start) * crossed((k - 1) / n);
+    const b = start + (end - start) * crossed(k / n);
+    pitch.setValueAtTime(speed * 2 ** (way * (k - 1) / 12), b - Math.min(0.03, (b - a) / 2));
+    pitch.exponentialRampToValueAtTime(speed * 2 ** (way * k / 12), b);
+  }
+}
+
+// The note Play starts at when it is asked to start at the cursor: the one
+// nearest it on its line, whichever side it is on, so that Play can start in
+// the middle of a measure. Of two as near as each other, the later. A line
+// with no notes on it gives the first note after it. `notes` are a section's,
+// in the order they are played.
+function nearestNote(notes) {
+  const sys = state.systems[cur.s];
+  const xs = [0];
+  sys.cols.forEach((col, c) => xs.push(xs[c] + colWidth(col)));
+  const at = xs[Math.min(cur.c, sys.cols.length)];
+  let best = null;
+  for (const note of notes) {
+    if (note.s === cur.s && (!best || Math.abs(xs[note.c] - at) <= Math.abs(xs[best.c] - at))) best = note;
+  }
+  return best || notes.find(note => note.s > cur.s) || null;
+}
+
 // Play from section k of the song: from its first measure, or (fromCursor)
-// from the measure the cursor is in. The section is played as many times as
+// from the note nearest the cursor. The section is played as many times as
 // its heading says. Then Play stops, or, when the tab is set to continue
 // after a section, goes on through every section after it the same way, to
 // the end of the tab. A section with no notes in it is passed over.
@@ -4714,10 +5522,9 @@ function startPlayback(k, fromCursor, fetched) {
   for (let p = k; p < parts.length && (p === k || chain); p++) {
     if (!parts[p].lines.length) continue;
     const plan = buildPlayback(capo, parts[p].lines);
-    // From the cursor: the measure it is in, or the next one that has any time in it.
-    const here = p === k && fromCursor ? plan.measures.find(m => m.s > cur.s || (m.s === cur.s && m.b > cur.c)) : null;
+    const here = p === k && fromCursor ? nearestNote(plan.notes) : null;
     let from = here ? here.t : 0;
-    if (!plan.notes.some(note => note.t >= from)) {
+    if (!plan.notes.length || (p === k && fromCursor && !here)) {
       if (p > k) continue;
       say(plan.notes.length ? 'Nothing after the cursor in this section' : 'No notes to play in this section');
       return;
@@ -4738,31 +5545,122 @@ function startPlayback(k, fromCursor, fetched) {
   const stepSeconds = (60 / tempo) * unit;
   const startAt = ctx.currentTime + 0.12;
   const sources = [];
-  const ringing = [];   // per string, the note still sounding
+  const ringing = [];   // per string, the note still sounding: { source, level, midi, speed, at, ends, shake }
   let together = 0;     // how many notes of the current chord have been started
   let chordTime = -1;
+  // A note's vibrato stops when its string goes on to something else.
+  const still = (voice, at) => {
+    if (!voice.shake) return;
+    voice.shake.gain.cancelScheduledValues(at);
+    voice.shake.gain.setTargetAtTime(0, at, 0.02);
+    voice.shake = null;
+  };
   // Low string first within a chord, a few milliseconds apart, like a thumb brushing down.
   notes.sort((p, q) => p.t - q.t || q.r - p.r);
   for (const note of notes) {
     together = note.t === chordTime ? together + 1 : 0;
     chordTime = note.t;
     const when = startAt + note.t * stepSeconds + together * 0.012;
-    const { buffer, speed, gain, lead } = noteSound(note.midi);
-    const source = ctx.createBufferSource();
-    const level = ctx.createGain();
-    source.buffer = buffer;
-    source.playbackRate.value = speed;
-    level.gain.value = 0.85 * gain;
-    source.connect(level);
-    level.connect(out);
-    source.start(when, lead);
-    // A string can only sound one note: the new one cuts the old one off.
-    if (ringing[note.r]) {
-      ringing[note.r].level.gain.setTargetAtTime(0, when, 0.015);
-      ringing[note.r].source.stop(when + 0.15);
+    const was = ringing[note.r] && ringing[note.r].ends > when + 0.05 ? ringing[note.r] : null;   // the note before it on this string, if it is still sounding
+    let voice;
+    if (was && note.link === 'bend') {
+      // A bend is not picked again: the note that is ringing is pushed to the
+      // new pitch, smoothly, over most of the time there is.
+      voice = was;
+      still(voice, when - 0.05);
+      const to = voice.speed * 2 ** ((note.midi - voice.midi) / 12);
+      const glide = Math.min(0.3, (when - voice.at) * 0.8);
+      const pitch = voice.source.playbackRate;
+      pitch.setValueAtTime(voice.speed, when - glide);
+      pitch.exponentialRampToValueAtTime(to, when);
+      Object.assign(voice, { midi: note.midi, speed: to, at: when });
+    } else {
+      const { buffer, speed, gain, lead } = noteSound(note.midi);
+      const source = ctx.createBufferSource();
+      const level = ctx.createGain();
+      let loud = 0.85 * gain;   // how loud it is played
+      source.buffer = buffer;
+      source.connect(level);
+      level.connect(out);
+      let from = when;   // when the string is struck
+      let skip = 0;      // how far into the sound it starts
+      if (was && note.link === 'slide') {
+        // A slide from one note to the next is not picked again either. The
+        // finger takes the ringing note along the string a fret at a time,
+        // quickly, a little longer for a longer way, and the string loses
+        // some of its sound to the finger as it goes. Where it lands the new
+        // note takes over: its own sound, from about as far into it as the
+        // string has been ringing, so there is no pick in it and it is as
+        // faded as the string is by then.
+        const frets = note.midi - was.midi;
+        const glide = Math.min(clamp(0.03 + 0.015 * Math.abs(frets), 0.045, 0.16) * SLIDE_PACE, (when - was.at) * 0.5);
+        still(was, when - glide);
+        slideAlong(was.source.playbackRate, was.speed, frets, when - glide, when, SETTLING);
+        was.level.gain.setTargetAtTime(was.loud * 0.6, when - glide, glide * 0.5);
+        skip = clamp((when - was.since) * 0.6 * speed, 0.045, (buffer.duration - lead) * 0.6);
+        loud *= 0.9;
+        source.playbackRate.value = speed;
+        level.gain.setValueAtTime(0, when);
+        level.gain.linearRampToValueAtTime(loud, when + 0.02);
+      } else if (was && (note.link === 'hammer' || note.link === 'pull')) {
+        // A hammer-on or a pull-off is not picked either, but the finger does
+        // set the string going again: the new note without the pick at its
+        // start, coming in a little under the one before.
+        skip = 0.03;
+        loud *= note.link === 'hammer' ? 0.7 : 0.6;
+        source.playbackRate.value = speed;
+        level.gain.setValueAtTime(0, when);
+        level.gain.linearRampToValueAtTime(loud, when + 0.012);
+      } else if (note.into) {
+        // A slide into a note is a quick one. The string is picked one fret
+        // away, all but on the beat, so that the pick is what is heard in
+        // time, and the finger is on the note a moment after.
+        const whole = Math.min(0.06 * SLIDE_PACE, stepSeconds * 0.4);
+        from = when - whole / 3;
+        slideAlong(source.playbackRate, speed * 2 ** (note.into / 12), -note.into, from, from + whole, SETTLING);
+        level.gain.value = loud;
+      } else {
+        source.playbackRate.value = speed;
+        level.gain.value = loud;
+      }
+      source.start(from, lead + skip);
+      // A string can only sound one note: the new one cuts the old one off.
+      if (ringing[note.r]) {
+        still(ringing[note.r], from);
+        ringing[note.r].level.gain.setTargetAtTime(0, from, skip ? 0.008 : 0.015);
+        ringing[note.r].source.stop(from + 0.15);
+      }
+      // since: when the string was last picked, going by how far into its sound the note began.
+      voice = { source, level, midi: note.midi, speed, at: when, ends: from + (buffer.duration - lead - skip) / speed, shake: null, loud, since: from - skip / speed };
+      ringing[note.r] = voice;
+      sources.push({ source, level });
     }
-    ringing[note.r] = { source, level };
-    sources.push({ source, level });
+    if (note.vib) {
+      // Vibrato: the pitch wavers a quarter of a fret, once the note has settled.
+      const wave = ctx.createOscillator();
+      const depth = ctx.createGain();
+      wave.frequency.value = 5.5;
+      depth.gain.value = 0;
+      depth.gain.setValueAtTime(0, when + 0.08);
+      depth.gain.linearRampToValueAtTime(voice.speed * 0.014, when + 0.3);
+      wave.connect(depth);
+      depth.connect(voice.source.playbackRate);
+      wave.start(when);
+      wave.stop(Math.max(voice.ends, when + 0.5));
+      voice.shake = depth;
+      sources.push({ source: wave, level: depth });
+    }
+    if (note.off) {
+      // A slide off a note: after it has sounded a while, it falls (or climbs)
+      // away over a few frets, as far down as the string has frets, and dies
+      // out as the finger lets go.
+      const go = when + clamp(stepSeconds * 0.5, 0.1, 0.35);
+      const frets = note.off > 0 ? 5 : Math.min(5, note.fret);
+      const fall = 0.25 * SLIDE_PACE;
+      slideAlong(voice.source.playbackRate, voice.speed, note.off * frets, go, go + fall, LEAVING);
+      voice.level.gain.setTargetAtTime(0, go + fall * 0.15, fall * 0.3);
+      voice.ends = Math.min(voice.ends, go + fall + 0.1);
+    }
   }
   playing = {
     clock: () => ctx.currentTime,
@@ -4780,7 +5678,7 @@ function startPlayback(k, fromCursor, fetched) {
   followPlayback();
 }
 
-// From the keyboard: stop, or play the section the cursor is in from the cursor's measure on.
+// From the keyboard: stop, or play the section the cursor is in from the note nearest the cursor on.
 function togglePlayback() {
   if (playing || waiting) { stopPlayback(); return; }
   const here = state.systems[cur.s];
@@ -4803,6 +5701,7 @@ function hushPreview() {
     try { source.stop(now + 0.25); } catch (err) { /* already finished */ }
   }
   preview = [];
+  showChordPlay();   // a chord played from the box over it has stopped
 }
 
 function playColumn(fetched) {
@@ -4838,6 +5737,47 @@ function playColumn(fetched) {
     source.start(startAt + i * 0.012, lead);
     preview.push({ source, level });
   });
+}
+
+// A chord of the chord chart, sounded as its legend says it is fingered: the
+// button in the box that the pointer brings up over the chord. Like the notes
+// at the cursor it is no part of Play. The shape is on top of the capo, as
+// the frets of a tab line are. It is strummed low string first.
+function playShape(name, shape, fetched) {
+  stopPlayback();
+  const open = openPitches();   // high string first
+  const { capo } = playSettings();
+  const midis = [];
+  shapeFrets(shape).forEach((fret, i) => {
+    const r = open.length - 1 - i;
+    if (fret !== null && r >= 0) midis.push(open[r] + fret + capo);
+  });
+  if (!midis.length) return;
+  const { ctx, out } = audioOut();
+  ctx.resume();
+  hushPreview();
+  if (!fetched && holdForVoice(midis, () => playShape(name, shape, true))) return;
+  const startAt = ctx.currentTime + 0.03;
+  const list = [];
+  let left = midis.length;
+  midis.forEach((midi, i) => {
+    const { buffer, speed, gain, lead } = noteSound(midi);
+    const source = ctx.createBufferSource();
+    const level = ctx.createGain();
+    source.buffer = buffer;
+    source.playbackRate.value = speed;
+    level.gain.value = 0.85 * gain;
+    source.connect(level);
+    level.connect(out);
+    source.onended = () => {   // the last of it has rung out: its button is Play again
+      if (--left === 0 && preview === list) { preview = []; showChordPlay(); }
+    };
+    source.start(startAt + i * 0.03, lead);
+    list.push({ source, level });
+  });
+  preview = list;
+  chordTip.rings = { name, list };
+  showChordPlay();
 }
 
 // A section's own button: play it from its start, or stop it if it is the one playing.
@@ -5096,7 +6036,7 @@ document.addEventListener('focusout', e => {
   // Once the typing has moved off the text altogether, see whether any of it became a chord chart, or stopped being one.
   setTimeout(() => {
     const on = document.activeElement;
-    if (!(on && on.closest && on.closest('.text, .chart'))) checkModes();
+    if (!(on && on.closest && on.closest('.text, .chart, .shapes'))) checkModes();
   }, 0);
 });
 document.addEventListener('focusin', e => {
@@ -5122,6 +6062,42 @@ document.addEventListener('focusin', e => {
     render();
   }
 });
+
+// The buttons beside a line go with the mouse or the keys, whichever was used
+// last. The mouse: the line the pointer is on. A finger has no hover, so on a
+// touch screen they stay with the cursor. While a line's add menu or its
+// "Delete this line?" is open, or a mouse button is held down, they stay put.
+const buttonsHeld = () => Boolean(addFor || sheet.querySelector('.asking'));
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  if (pointerAt && pointerAt.x === e.clientX && pointerAt.y === e.clientY) return;   // the page moved under the pointer, as it does when the cursor is followed
+  pointerAt = { x: e.clientX, y: e.clientY };
+  if (e.buttons || buttonsHeld()) return;
+  hoverOn(e.target);
+});
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') return;
+  pointerAt = { x: e.clientX, y: e.clientY };
+  hoverOn(e.target);
+});
+// The wheel moves the page under a pointer that is standing still. Other
+// scrolling (Play following its marker, auto-scroll) leaves the buttons alone.
+let wheeled = 0;
+let hoverCheck = 0;
+window.addEventListener('wheel', () => { wheeled = performance.now(); }, { passive: true });
+window.addEventListener('scroll', () => {
+  if (!hovered || !pointerAt || hoverCheck || scrolling || performance.now() - wheeled > 400) return;
+  hoverCheck = requestAnimationFrame(() => {
+    hoverCheck = 0;
+    if (hovered && !buttonsHeld()) hoverOn(document.elementFromPoint(pointerAt.x, pointerAt.y));
+  });
+}, { passive: true });
+// The keys: the line the cursor is on. Shift and the like on their own are not a key press.
+document.addEventListener('keydown', e => {
+  if (!hovered || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+  hovered = null;
+  if (!addFor) showButtons();
+}, true);
 
 // Pressing one of the buttons beside a line or a section does not take the
 // typing out of the text box it was in, so nothing is rearranged under the
@@ -5167,6 +6143,7 @@ document.addEventListener('keydown', e => {
     const l = k.toLowerCase();
     if (l === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     else if (l === 'y') { e.preventDefault(); redo(); }
+    else if (l === 'i' && !e.shiftKey && !e.altKey) { e.preventDefault(); toggleInsert(); }
     else if (l === 's') { e.preventDefault(); saveNow(); download(); }
     else if (k === 'Enter') { e.preventDefault(); if (e.shiftKey) toggleScroll(); else togglePlayback(); }
     return;
@@ -5199,6 +6176,7 @@ document.addEventListener('keydown', e => {
     render();
   }
   // Shift, Tab, Escape and the like are not ours, and must not break a 5h7 or 7~ in progress.
+  if (k === 'Insert' && !e.shiftKey && !e.altKey) { e.preventDefault(); toggleInsert(); return; }   // on a keyboard that has the key
   if (k.length !== 1 && !EDIT_KEYS.has(k)) return;
 
   const prev = pending;
@@ -5337,18 +6315,7 @@ sheet.addEventListener('click', e => {
     root.querySelector('[data-act="del-no"]').focus();   // the safe answer is the one under Enter and Space
     return;
   }
-  // The same goes for a line's last measure: it goes at once when there is nothing in it or above it.
-  if (act === 'less') {
-    const last = lastMeasure(state.systems[i]);
-    if (!last) return;
-    if (!last.blank) {
-      stopAsking();
-      root.querySelector('.grow').classList.add('asking');
-      root.querySelector('[data-act="less-no"]').focus();
-      return;
-    }
-  }
-  if (act === 'del-no' || act === 'less-no') {
+  if (act === 'del-no') {
     stopAsking();
     blurActive();
     return;
@@ -5357,8 +6324,6 @@ sheet.addEventListener('click', e => {
   else if (act === 'down') moveLine(i, 1);
   else if (act === 'copy') copyLine(i);
   else if (act === 'del-yes' || act === 'del') removeLine(i);
-  else if (act === 'more') { if (!addMeasure(i)) return; }
-  else if (act === 'less-yes' || act === 'less') { if (!removeMeasure(i)) return; }
   else return;
   pending = null;
   built = null;   // line numbers and the first and last line's buttons change
@@ -5373,6 +6338,7 @@ for (const id of ['auto', 'insert']) {
   $(id).addEventListener('change', e => {
     prefs[id] = e.target.checked;
     savePrefs();
+    showKeys();   // its Insert mode row says what the key does next
     pending = null;
     e.target.blur();   // hand the keyboard back to the tab
     render();
@@ -5397,6 +6363,91 @@ for (const id of ['title', 'tuning', 'spacing', 'tempo', 'capo']) {
   });
 }
 
+// Settings: what the browser keeps for the app, for every tab, and what is in
+// no tab's file. The theme, the sound, how typing behaves, and whether the
+// notation legend shows. It opens under its button and stays open while its
+// boxes are used. A click anywhere else, or Escape, closes it.
+const prefsButton = $('prefs-open');
+const prefsPanel = $('prefs');
+
+function closePrefs() {
+  if (prefsPanel.hidden) return;
+  closeThemes(false);
+  prefsPanel.hidden = true;
+  prefsButton.setAttribute('aria-expanded', 'false');
+}
+
+prefsButton.addEventListener('click', () => {
+  if (!prefsPanel.hidden) { closePrefs(); blurActive(); return; }
+  prefsPanel.hidden = false;
+  prefsButton.setAttribute('aria-expanded', 'true');
+  // Keep it inside the window: in a narrow one the button is on a row of its own, at the left.
+  prefsPanel.style.left = '';
+  prefsPanel.style.right = '';
+  if (prefsPanel.getBoundingClientRect().left < 8) { prefsPanel.style.left = '0'; prefsPanel.style.right = 'auto'; }
+});
+document.addEventListener('pointerdown', e => {
+  if (!prefsPanel.hidden && !e.target.closest('.prefsbox')) closePrefs();
+}, true);
+document.addEventListener('keydown', e => {
+  // Escape with the theme list open only closes that list, which its own button sees to.
+  if (e.key !== 'Escape' || prefsPanel.hidden || !$('theme-menu').hidden) return;
+  e.preventDefault();
+  e.stopPropagation();
+  closePrefs();
+  blurActive();
+}, true);
+
+// The hotkey list: there unless Settings says not. Like the notation legend,
+// in a window with no margin for it its button opens and closes it, and it
+// starts closed. Its Insert mode row says what the key does next: "turn
+// insert off" while the mode is on, and "turn insert on" while it is off.
+function showKeys() {
+  $('keys').hidden = !prefs.keys;
+  $('keys-on').checked = prefs.keys;
+  $('keys-insert').textContent = prefs.insert ? 'off' : 'on';   // what the key does next
+}
+$('keys-on').addEventListener('change', e => {
+  prefs.keys = e.target.checked;
+  savePrefs();
+  showKeys();
+  e.target.blur();   // hand the keyboard back to the tab
+});
+$('keys-go').addEventListener('click', e => {
+  const open = $('keys').classList.toggle('open');
+  e.currentTarget.setAttribute('aria-expanded', String(open));
+  blurActive();
+});
+// Ctrl+I (⌘I on a Mac), or the Insert key, turns Insert mode on and off from
+// the tab, as its box in Settings does.
+function toggleInsert() {
+  prefs.insert = !prefs.insert;
+  savePrefs();
+  $('insert').checked = prefs.insert;
+  showKeys();
+  pending = null;
+  render();
+  say(prefs.insert ? 'Insert mode on' : 'Insert mode off');
+}
+
+// The notation legend: there once Settings says so. In a window with no
+// margin for it, its button opens and closes it, and it starts closed.
+function showLegend() {
+  $('legend').hidden = !prefs.legend;
+  $('legend-on').checked = prefs.legend;
+}
+$('legend-on').addEventListener('change', e => {
+  prefs.legend = e.target.checked;
+  savePrefs();
+  showLegend();
+  e.target.blur();   // hand the keyboard back to the tab
+});
+$('legend-go').addEventListener('click', e => {
+  const open = $('legend').classList.toggle('open');
+  e.currentTarget.setAttribute('aria-expanded', String(open));
+  blurActive();
+});
+
 // The theme list: the built-in look first, then light themes, then dark ones.
 // The page draws it, so that a theme can be tried on before it is chosen: the
 // page takes on whichever theme the pointer is over, or the arrow keys have
@@ -5411,7 +6462,7 @@ let themeSpace = false;   // Space was pressed in the list, so its release must 
 const themeOpts = () => [...themeMenu.querySelectorAll('.opt')];
 
 function showTheme() {
-  $('theme').textContent = `Theme: ${prefs.theme}`;   // by name, since this can be called before the lines above have run
+  $('theme').textContent = prefs.theme;   // by name, since this can be called before the lines above have run
 }
 showTheme();
 
@@ -5750,6 +6801,7 @@ if (onMac) {
     el.style.wordSpacing = '-3px';
     el.querySelector('.k-shift').textContent = '⇧';
   });
+  $('keys').querySelectorAll('.k-shift').forEach(el => { el.textContent = '⇧'; });   // the hotkey list has a narrow margin to fit in
 }
 // Tooltips name the key that does the same as the button.
 for (const [id, shortcut] of [['undo', 'Ctrl Z'], ['redo', 'Shift Ctrl Z'], ['download', 'Ctrl S']]) {

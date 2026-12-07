@@ -4,6 +4,11 @@ Tempo: 155
 After a section: continue
 Spacing: 1
 
+Chords (E A D G B e):
+Cm6       x312xx       Asus2     x02200       D6        xx020x
+Em/A      x0200x       G5        3x003x       Em(maj7)  0x2040
+Cm(maj9)  x3103x       Em7       0x203x       Dsus4     xx0233
+
 [2x main figure, no words]
 
 [4x main figure]

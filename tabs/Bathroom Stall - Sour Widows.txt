@@ -1,15 +1,10 @@
 Tuning: E A D G B e
 Capo: 0
 Tempo: 140
+After a section: continue
 Spacing: 1
 
-Chords (E A D G B e; x = mute):
-A       x02220       Bm      x24432       Dmaj7   xx0222
-C#m     x46654       F#m     244222       E       022100
-F#      244322       Bm/A#   x14432
-
-
-[Intro — combined]
+[Intro]
 
     A                   A                   A                   A
 e|------0---2---4----|-------------------|------0---2---4----|--7---4---0-----2--|
@@ -36,6 +31,12 @@ A|----0---7-----7----|--------7-----7----|--------7-----7----|--------7------|
 E|--------5----------|--5-----5----------|--5-----5----------|--5-----5------|
 
 
+Chords (E A D G B e):
+A       x02220       C#m     x46654       E       022100
+Bm      x24432       F#      244322       F#m     244222
+Dmaj7   xx0222       Bm/A#   x14432
+
+[Intro]
 [Verse 1]
 A
 I clean up your room
@@ -46,9 +47,7 @@ I let the bugs come inside where it’s warm
      A      Bm  Dmaj7
 When you're not home
 
-A Bm Dmaj7
-
-A
+A Bm Dmaj7 A
 
 [Verse 2]
 A
