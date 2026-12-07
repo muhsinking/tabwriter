@@ -2568,6 +2568,23 @@ function placeChords(chords) {
   });
 }
 
+// Where a line's chords stand while one of them is dragged to column `want`.
+// `row` is the line's chords in order, as they stood when the drag began, and
+// `k` is the one being dragged. A chord in its way is pushed along, and so is
+// any chord that one runs into, with one space kept between names. Nothing is
+// pushed off the start of the line, so the dragged chord stops once the chords
+// before it are packed against it. A chord that is no longer in the way is
+// back where it stood.
+function pushChords(row, k, want) {
+  const at = row.map(c => c.at);
+  let room = 0;   // the columns the chords before this one need
+  for (let i = 0; i < k; i++) room += row[i].name.length + 1;
+  at[k] = clamp(Math.round(want), room, Math.max(300, row[k].at));
+  for (let i = k + 1; i < row.length; i++) at[i] = Math.max(row[i].at, at[i - 1] + row[i - 1].name.length + 1);
+  for (let i = k - 1; i >= 0; i--) at[i] = Math.min(row[i].at, at[i + 1] - row[i].name.length - 1);
+  return at;
+}
+
 function chartText(lines) {
   const out = [];
   lines.forEach((line, k) => {
@@ -3054,21 +3071,10 @@ function chartEditor(write, name) {
   });
   words.addEventListener('mousemove', e => words.classList.toggle('over-lane', point(e).lane));
 
-  // A chord can be dragged along its line, a character at a time. The other
-  // chords stay where they are and it jumps over them, since two chords cannot
-  // stand in the same place. A press that does not move is a click, which
-  // opens the chord for typing.
-  const freeSpot = (line, ref, want) => {
-    const n = ref.name.length;
-    const others = placeChords(lines[line].chords.filter(c => c !== ref));
-    const fits = c => others.every(o => c + n < o.at || c > o.at + o.name.length);
-    const near = clamp(Math.round(want), 0, 300);
-    let best = null;
-    for (let c = Math.max(0, near - 80); c <= near + 80; c++) {
-      if (fits(c) && (best === null || Math.abs(c - want) < Math.abs(best - want))) best = c;
-    }
-    return best;
-  };
+  // A chord can be dragged along its line, a character at a time. It pushes
+  // the chords in its way (pushChords), since two chords cannot stand in the
+  // same place. A press that does not move is a click, which opens the chord
+  // for typing.
   lanes.addEventListener('mouseover', e => {
     const chip = e.target.closest('.chd');
     if (chip && !e.buttons) showChordTip(chip);   // not in the middle of a press or a drag
@@ -3085,21 +3091,27 @@ function chartEditor(write, name) {
     if (!chip) return;
     const from = chip.at.col;
     const grab = e.clientX - chip.getBoundingClientRect().left;
-    let at = from;
     let moved = false;
+    let row = null;     // the line's chords as they stood when the drag began
+    let chips = null;   // and the chip of each
     const move = ev => {
       if (!moved) {
         if (Math.abs(ev.clientX - e.clientX) < 4) return;
         moved = true;
-        for (const c of placeChords(lines[line].chords)) c.ref.pos = c.at;   // where each chord is drawn is where it is
+        row = placeChords(lines[line].chords);
+        for (const c of row) c.ref.pos = c.at;   // where each chord is drawn is where it is
+        const drawn = [...lanes.querySelectorAll('.chd')];
+        chips = row.map(c => drawn.find(el => el.at.ref === c.ref));
         chip.classList.add('drag');
         document.body.classList.add('dragging');
       }
-      const spot = freeSpot(line, ref, (ev.clientX - grab - words.getBoundingClientRect().left) / charWidth());
-      if (spot !== null && spot !== at) {
-        at = spot;
-        chip.style.left = at + 'ch';
-      }
+      const now = pushChords(row, row.findIndex(c => c.ref === ref), (ev.clientX - grab - words.getBoundingClientRect().left) / charWidth());
+      row.forEach((c, i) => {
+        if (c.ref.pos === now[i]) return;
+        c.ref.pos = now[i];
+        if (chips[i]) chips[i].style.left = now[i] + 'ch';
+      });
+      size();   // the line is as long as its last chord
     };
     const finish = keep => {
       document.removeEventListener('mousemove', move);
@@ -3110,11 +3122,12 @@ function chartEditor(write, name) {
         if (keep) openChord(line, from);
         return;
       }
-      if (keep && at !== from) {
+      if (keep && ref.pos !== from) {
         snapshot();
         editing = null;   // typing after this gets an undo point of its own
-        ref.pos = at;
         save();
+      } else {
+        for (const c of row) c.ref.pos = c.at;   // every chord back where it stood
       }
       size();
       paint();
