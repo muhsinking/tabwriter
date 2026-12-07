@@ -4,7 +4,7 @@ Tempo: 135
 Spacing: 1
 Scroll speed: 7
 
-[Intro]
+[Intro] 
 
   Em7         Cmaj7       D*          Cmaj7
 e|-----------|-----------|-----------|--------0--|

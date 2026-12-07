@@ -1,0 +1,200 @@
+Tuning: E A D G B e
+Capo: 0
+Tempo: 140
+Spacing: 1
+
+Chords (E A D G B e; x = mute):
+A       x02220       Bm      x24432       Dmaj7   xx0222
+C#m     x46654       F#m     244222       E       022100
+F#      244322       Bm/A#   x14432
+
+
+[Intro — combined]
+
+    A                   A                   A                   A
+e|------0---2---4----|-------------------|------0---2---4----|--7---4---0-----2--|
+B|----2-0------------|--2----------------|--2-2--------------|--------------2-0--|
+G|----2-----2---1----|--1-2---2---2---2--|----4-2------------|--6---1---2--------|
+D|-------------------|-------------------|--4-------4---2----|-------------------|
+A|--r-0-----------0--|----0-----0-0---0--|----0-------0---0--|--7-4--------------|
+E|-------------------|-------------------|--2----------------|--5-----5----------|
+
+    F#m         E             Bm          Bm/A#
+e|--0-----2--|--4---7-4-2--|------2----|------5--|
+B|----2-2----|--5----------|--3--------|--9------|
+G|--1-2------|--4-----2-1--|--2---1-2--|--7-7----|
+D|--2-4---4--|--2---6------|----0---0--|------7--|
+A|----4------|-------------|--2--------|----5----|
+E|----2------|----0--------|--------2--|--6------|
+
+    A                   A                   A                   A
+e|--9-------------~--|--9-------------~--|--9-------------~--|--9------------|
+B|--10--------7------|------------7------|------------7------|------------7--|
+G|--9-----9-----6----|--6-----9-----6----|--6-----9-----6----|--6-----9------|
+D|--7---------7------|--7---------7------|--7---------7------|--7---------7--|
+A|----0---7-----7----|--------7-----7----|--------7-----7----|--------7------|
+E|--------5----------|--5-----5----------|--5-----5----------|--5-----5------|
+
+
+[Verse 1]
+A
+I clean up your room
+                              Bm        Dmaj7
+I keep it nice for you, but I leave the light on
+  A       Bm        Dmaj7
+I let the bugs come inside where it’s warm
+     A      Bm  Dmaj7
+When you're not home
+
+A Bm Dmaj7
+
+A
+
+[Verse 2]
+A
+I can't keep track of you
+A
+I wait for a sign that you'll come home soon
+    Bm           Dmaj7
+And sometimes, I hear you call
+         A           Bm        Dmaj7
+From the moon or the roof or a bathroom stall
+  A       Bm    Dmaj7
+A place I don't question
+  A          Bm Dmaj7
+A space with an ending
+    A           Bm    C#m Dmaj7
+And we're never there too long
+[Turnaround]
+             C#m Bm A
+I can't decide
+
+[Chorus]
+A                             Bm               Dmaj7
+Do I feel you like I would if the house were on fire
+        A        F#   Bm
+And I'm taking a bath inside?
+Bm       Bm/A#  Dmaj7      E
+You'd be the    ash in the water
+    Dmaj7       F#           Bm C#m    Dmaj7
+And I'll be the bugs burning up in the light
+
+[Instrumental link]
+F#m A Dmaj7  {chords}
+A Bm Dmaj7  {chords}
+F#m A Bm  {chords}
+
+
+[Descending instrumental]
+C#m Bm A  {chords}
+3x
+
+[Bridge 1]
+
+       C#m          Bm    A
+Do you remember it like I do?
+     C#m          Bm   A
+Your lips turned blue
+         C#m              Bm    A
+I had my fingers in your mouth
+      C#m               Bm    A
+And I couldn't get them out
+
+C#m Bm A
+
+[Bridge 2]
+       C#m       Bm       A
+Do you remember where you were
+C#m            Bm        A
+Lying on your bed when I got off of work
+         C#m              Bm       A
+You were breathing like a sinkhole
+C#m              Bm    A
+Sucking down the earth
+
+[Chorus]
+A                               F#
+Did you feel me like I feel you now?
+Bm   Dmaj7
+Bite down
+
+[Outro refrain]
+    A Bm   Dmaj7
+And stay down
+    A Bm   Dmaj7
+And stay down
+    A Bm   Dmaj7
+And stay down
+    A Bm   Dmaj7
+And stay down
+    A Bm   Dmaj7
+And stay down
+    A Bm   Dmaj7
+And stay down
+    A Bm   Dmaj7
+Stay down
+    A Bm   Dmaj7
+Stay down
+    A Bm   Dmaj7
+Stay down
+    A Bm   Dmaj7
+Stay down
+    A Bm   Dmaj7
+Stay down
+    A Bm   Dmaj7
+Stay down
+
+
+[Instrumental link — combined]
+
+    A     F#m     A       Dmaj7
+e|-----|-------|----~--|-------------------|
+B|--2--|----2--|-------|--------2-----3-2--|
+G|--2--|----2--|--2----|--2-----2-2-----2--|
+D|-----|--4----|--2----|--0----------------|
+A|-----|--4----|--0----|-------------------|
+E|-----|--2----|-------|-------------------|
+
+    A       Bm      Dmaj7
+e|-------|-------|-------------------|
+B|-------|-------|--2-----3-2-----2--|
+G|----2--|----4--|--2-----2-----2-2--|
+D|--2----|--4----|--0-----------0----|
+A|--0----|--2----|-------------------|
+E|-------|-------|-------------------|
+
+    F#m     A       Bm
+e|-------|-------|----------------~--|
+B|----2--|--2----|-------------------|
+G|----2--|-------|--2----------------|
+D|--4----|--2-2--|--4----------------|
+A|--4----|--0----|--2---2------------|
+E|--2----|-------|-------------------|
+
+
+[Descending instrumental — combined]
+
+    C#m         Bm          A
+e|-----------|-----------|-------------------|
+B|------5-2--|----3-2----|----------2-----2--|
+G|----4---2--|------1-2--|----------2-----2--|
+D|-----------|--------2--|------2------------|
+A|--4--------|--2--------|--0----------------|
+E|-----------|-----------|-------------------|
+
+    C#m         Bm          A
+e|-----------|-----------|-------------------|
+B|------5-2--|----3-2----|----5-----------2--|
+G|----4-2----|------1-2--|----2-2---2-1-2----|
+D|-----------|--------2--|------2---------2--|
+A|--4--------|--2--------|--0----------------|
+E|-----------|-----------|-------------------|
+
+    C#m         Bm          A
+e|-----------|-----------|------9------------|
+B|------5-2--|----3-2----|----5-10--------2--|
+G|--6-4-2----|--2---1-2--|----------9---6----|
+D|-----------|--------2--|----------------4--|
+A|--4--------|--2--------|--0---7------------|
+E|-----------|-----------|----------------2--|
+
