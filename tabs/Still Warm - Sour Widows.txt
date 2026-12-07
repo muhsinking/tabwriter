@@ -1,6 +1,6 @@
 Tuning: E A D G B e
 Capo: 1
-Tempo: 160
+Tempo: 155
 Spacing: 1
 
 [Main figure] 
