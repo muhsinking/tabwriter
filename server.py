@@ -76,7 +76,7 @@ def tab_files():
 
 # A line of a tab with no note on it, and the lines a tab file starts with.
 EMPTY_ROW = re.compile(r"[A-Ga-g][#b]?\s*\|[-|\s]*")
-SETTING = re.compile(r"(tuning|capo|tempo|step length):", re.IGNORECASE)
+SETTING = re.compile(r"(tuning|capo|tempo|step length|spacing|scroll speed):", re.IGNORECASE)
 
 
 def nothing_written(path):

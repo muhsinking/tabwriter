@@ -32,7 +32,7 @@
   }
 
   *, *::before, *::after { box-sizing: border-box; }
-  html { color-scheme: light dark; }
+  html { color-scheme: light dark; scroll-padding-bottom: 60px; }   /* the cursor's line is brought in clear of the auto-scroll control */
   body {
     margin: 0;
     background: var(--bg);
@@ -77,7 +77,7 @@
   .toast {
     position: fixed;
     left: 50%;
-    bottom: 20px;
+    bottom: 68px;   /* above the auto-scroll control in the corner, whatever the window's width */
     z-index: 60;
     display: flex;
     align-items: center;
@@ -97,6 +97,33 @@
   .toast.bad { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 6px 24px rgba(0, 0, 0, .25); }
   .toast button { flex: none; height: 28px; padding: 0 10px; font-size: 13px; }
   .toast button[hidden] { display: none; }
+  /* Auto-scroll, for reading the tab while playing it. It stays in the corner
+     of the window, since the page moves under it. Only its button shows until
+     the page is scrolling or the pointer is on it. Then the speed opens out
+     to the left, so the button stays where it was. */
+  .scroller {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 50;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    padding: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .2);
+  }
+  .scroller button { display: flex; align-items: center; gap: 7px; padding: 0 14px 0 10px; background: transparent; border-color: transparent; border-radius: 17px; }
+  .scroller button:hover { background: var(--hover); border-color: transparent; }
+  .scroller.on button { font-weight: 600; color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+  .scroller.on button:hover { border-color: var(--ink); }
+  .scroller button svg { flex: none; width: 14px; height: 14px; }
+  .scroller .speed { display: none; align-items: center; gap: 8px; padding: 0 12px; font-size: 12px; color: var(--muted); }
+  .scroller.on .speed, .scroller:hover .speed, .scroller:focus-within .speed { display: flex; }
+  .scroller input { width: 104px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .scroller output { min-width: 2ch; text-align: right; font-size: 13px; color: var(--ink); }
   /* The theme list is drawn by the page, not by the system, so that pointing
      at a theme can try it on before it is chosen. */
   .themebox { position: relative; }
@@ -186,7 +213,7 @@
     border-radius: 6px;
   }
   #tuning { width: 168px; }
-  #spacing, #width, #tempo, #capo { width: 76px; }
+  #spacing, #tempo, #capo { width: 76px; }
   /* The two lists the system draws (the tabs, and how long a step is) get the
      theme button's arrow in place of the system's own, which sits hard against
      the right border however much padding the box has. The arrow is two short
@@ -578,7 +605,7 @@
   .help h3 { margin-bottom: 8px; color: var(--muted); }
   .help-close { margin: 0; font-size: 12px; color: var(--muted); }
   .help-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
-  .help dl { display: grid; grid-template-columns: 9em 1fr; gap: 6px 14px; margin: 0 0 16px; }
+  .help dl { display: grid; grid-template-columns: 9em 1fr; gap: 5px 14px; margin: 0 0 16px; }
   .help dt { white-space: nowrap; }
   .help dd { margin: 0; }
   .help ul { margin: 0 0 18px; padding: 0; list-style: none; }
@@ -601,6 +628,7 @@
     .part.named .playpart { left: 6px; }
     .sheet { padding: 14px 14px 8px 56px; }
     .tools { left: -44px; }
+    .scroller .speed span { display: none; }
     .help-in { padding: 18px 18px 4px; }
   }
   @media (max-width: 760px) {
@@ -610,7 +638,7 @@
 
   @media print {
     :root { --bg: #fff !important; --surface: #fff !important; --ink: #000 !important; --muted: #444 !important; --rule: #888 !important; --border: #fff !important; }
-    .filebar, .notice, .controls, .playpart, .below, .addmenu, .help, .toast, .tools, .grow, .acts, .trash { display: none !important; }
+    .filebar, .notice, .controls, .playpart, .below, .addmenu, .help, .toast, .scroller, .tools, .grow, .acts, .trash { display: none !important; }
     .part.named { margin: 0; padding: 0; background: none; border: 0; }
     .scroll { overflow: visible; }
     .text::placeholder, #notes::placeholder { color: transparent !important; }
@@ -692,11 +720,8 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
         <label class="field" title="High string first, 3 to 12 strings. It is saved in the tab's file."><span>Tuning, high to low</span>
           <input id="tuning" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
         </label>
-        <label class="field" title="How many dashes go between one note and the next. A mark such as h or p is written right between its notes, with no dashes. Every measure has one dash more than the spacing before its first note and after its last. Changing it re-spaces the notes already in the tab."><span>Spacing</span>
+        <label class="field" title="How many dashes go between one note and the next. A mark such as h or p is written right between its notes, with no dashes. Every measure has one dash more than the spacing before its first note and after its last. Changing it re-spaces the notes already in the tab. It is saved in the tab's file."><span>Spacing</span>
           <input id="spacing" type="number" min="0" max="15" inputmode="numeric">
-        </label>
-        <label class="field" title="Width in characters of the line the cursor is on. It can be set while the line is blank. Once a line has notes or bar lines, it is as wide as its measures."><span>Line width</span>
-          <input id="width" type="number" min="4" max="400" inputmode="numeric">
         </label>
       </div>
       <div class="set">
@@ -743,6 +768,16 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
     <button type="button" role="menuitem" data-add="line" title="A blank tab line"><span>Tab line</span><small></small></button>
     <button type="button" role="menuitem" data-add="chart" title="Lyrics with chords above them"><span>Chord chart</span></button>
     <button type="button" role="menuitem" data-add="part" title="A heading and a tab line under it. Each section has its own Play button."><span>Section</span></button>
+  </div>
+
+  <!-- Auto-scroll is not in the panel at the top, which is out of sight as
+       soon as the page has moved: it stays in the corner of the window. -->
+  <div id="scroller" class="scroller" role="group" aria-label="Auto-scroll">
+    <button id="scroll-go" type="button" aria-pressed="false"><span>Auto-scroll</span></button>
+    <label class="speed" title="How fast the page scrolls, from 1 to 20. Each tab has its own speed, saved in the tab's file. While the page is scrolling, the - and + keys change it too."><span>Speed</span>
+      <input id="scroll-speed" type="range" min="1" max="20" step="1">
+      <output id="scroll-n" for="scroll-speed"></output>
+    </label>
   </div>
 
   <div id="toast" class="toast" hidden><span id="toast-text"></span><button id="toast-act" type="button" hidden></button></div>
@@ -804,6 +839,8 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
           <dd>Download a copy as a text file.</dd>
           <dt><kbd class="k-mod">Ctrl</kbd> <kbd>Enter</kbd></dt>
           <dd>Play from the cursor, or stop.</dd>
+          <dt class="k-wide"><kbd class="k-shift">Shift</kbd> <kbd class="k-mod">Ctrl</kbd> <kbd>Enter</kbd></dt>
+          <dd>Auto-scroll the page, or stop.</dd>
           <dt><kbd class="k-alt">Alt</kbd> <kbd>Enter</kbd></dt>
           <dd>Play the notes at the cursor.</dd>
           <dt><kbd>Esc</kbd></dt>
@@ -884,13 +921,16 @@ const emptyDoc = step => ({
   capo: null,    // the fret the capo is on, when the file says: 0 to 12. null when it does not
   tempo: null,   // beats per minute when a section is played, when the file says: 30 to 300. null when it does not
   unit: null,    // how many beats a step lasts when a section is played, when the file says: 1, 0.5 or 0.25. null when it does not
+  scroll: null,  // how fast Auto-scroll goes for this tab, when the file says: 1 to 20. null when it does not
   notes: '',     // free text below everything else
   below: [],     // text sections after the last tab line: each is { text }
   // A tab line: the text sections that stand above it, the text that belongs to it, and its columns.
+  // A text section or a tab line can also have a gap, and the tab a notesGap: the
+  // blank lines above it in the file, where those are not the usual number.
   systems: [{ above: [], label: '', width: DEFAULT_WIDTH, cols: makeCols(DEFAULT_WIDTH, 6) }],
 });
 
-let prefs = { step: 2, auto: false, insert: true, last: '', theme: 'System', play: {} };   // play: tempo and step length, per tab
+let prefs = { step: 2, auto: false, insert: true, last: '', theme: 'System', scroll: 10, play: {} };   // scroll: the auto-scroll speed last set. play: what this browser keeps for a tab by its name, such as its own auto-scroll speed for a song that comes with the page
 let state = emptyDoc(2);
 let current = '';     // name of the open tab file
 let names = [];       // every tab file
@@ -937,19 +977,23 @@ function rowText(sys, r, doc = state) {
    a section too. Text with no heading in it at all is not cut up: it is the
    text above the next tab line, or the closing notes.
 
-   The file is spaced the way tabs are usually written out. Sections are a
-   blank line apart, a tab line is a blank line under its heading, and a
-   section of the song (a heading with tab lines under it) has two blank lines
-   above it. A tab line's own caption is the text right on top of its rows.
+   A tab line's own caption is the text right on top of its rows, a blank line
+   or more under the section above it. Two blank lines with no heading
+   anywhere after them mean something else: what follows belongs to the tab
+   line below, or is the closing notes. A caption with a blank line in it is
+   written that way, and so are the closing notes.
 
-   Two blank lines with no heading anywhere after them mean something else:
-   what follows belongs to the tab line below, or is the closing notes. A
-   caption with a blank line in it is written that way, and so are the closing
-   notes. Until December 2026 every tab line under a section was, so a file
-   from then has two blank lines under each heading, and is read the same. A
-   section never has two blank lines in a row inside it. */
+   Blank lines. The blank lines in a file are the file's own, and the page
+   does not change them: a tab is written back with the blank lines it was
+   read with, above each section, above each tab line and inside each
+   section. So each thing on the page can have a gap, the number of blank
+   lines above it. It has one only where the file has some other number
+   there than is usual (usualGaps()). What is added on the page, or moved, is
+   spaced the usual way: sections a blank line apart, a tab line a blank line
+   under its heading, and two blank lines above a section of the song (a
+   heading with tab lines under it). */
 
-// A text's lines as written to the file: no blank lines at either end, and never two in a row.
+// A text's lines with no blank lines at either end, and never two in a row.
 function tidy(text) {
   const out = [];
   for (const line of text.split('\n')) {
@@ -961,46 +1005,56 @@ function tidy(text) {
   return out;
 }
 
+// A text's lines with no blank lines at either end, and those inside it left as they are.
+function ownLines(text) {
+  const out = text.split('\n').map(line => (line.trim() === '' ? '' : line));
+  while (out.length && out[out.length - 1] === '') out.pop();
+  while (out.length && out[0] === '') out.shift();
+  return out;
+}
+
+// The text between two tab lines, or after the last: its sections, each as
+// { text, gap }, then `rest`, the tab line's own text or the closing notes,
+// and `gap`, the blank lines above that (or above the rows, when there is no
+// such text). Every blank line of the stretch is in one of the gaps or inside
+// one of the texts, so the stretch can be written back as it was.
 function splitRegion(lines, aboveLine) {
-  const first = lines.findIndex(line => SECTION.test(line));
-  if (first < 0) return { sections: [], rest: lines.join('\n') };
   const blank = k => lines[k].trim() === '';
-  let end = lines.length;
-  let rest = '';
+  const first = lines.findIndex(line => SECTION.test(line));
+  let from = lines.length;   // where the rest begins
+  if (first < 0) {
+    from = 0;
+    while (from < lines.length && blank(from)) from++;
+    return { sections: [], rest: lines.slice(from).join('\n'), gap: from };
+  }
   for (let k = lines.length - 1; k > first; k--) {
     if (!(blank(k) && blank(k - 1))) continue;
-    const after = lines.slice(k + 1);
-    if (!after.some(line => SECTION.test(line))) {
-      rest = after.join('\n');
-      end = k - 1;
-    }
+    if (!lines.slice(k + 1).some(line => SECTION.test(line))) from = k + 1;
     break;
   }
-  // Text written right on top of a tab line, one blank line after a section,
-  // is that line's own: a heading, a blank line, then the chord names over
-  // the measures. This is how toText() writes it. So putting a name such as
-  // [Intro] above a line leaves its chord names alone.
-  if (aboveLine && end === lines.length) {
+  // Text written right on top of a tab line, a blank line after a section, is
+  // that line's own: a heading, a blank line, then the chord names over the
+  // measures. So putting a name such as [Intro] above a line leaves its chord
+  // names alone.
+  if (aboveLine && from === lines.length) {
     let k = lines.length;
     while (k > first + 1 && !blank(k - 1) && !SECTION.test(lines[k - 1])) k--;
-    if (k < lines.length && k > first + 1 && blank(k - 1)) {
-      rest = lines.slice(k).join('\n');
-      end = k - 1;
-    }
+    if (k < lines.length && k > first + 1 && blank(k - 1)) from = k;
   }
   const sections = [];
-  let part = [];
-  const flush = () => {
-    const kept = tidy(part.join('\n'));
-    if (kept.length) sections.push({ text: kept.join('\n') });
-    part = [];
-  };
-  for (const line of lines.slice(0, end)) {
-    if (SECTION.test(line)) flush();
-    part.push(line);
+  let open = null;   // the section being read
+  let blanks = 0;    // blank lines since the last line that was not one
+  for (const line of lines.slice(0, from)) {
+    if (line.trim() === '') { blanks++; continue; }
+    if (!open || SECTION.test(line)) {
+      open = { text: line, gap: blanks };
+      sections.push(open);
+    } else {
+      open.text += '\n'.repeat(blanks + 1) + line;
+    }
+    blanks = 0;
   }
-  flush();
-  return { sections, rest };
+  return { sections, rest: lines.slice(from).join('\n'), gap: blanks };
 }
 
 /* Settings in the file. A tab's file can begin with lines that are settings
@@ -1010,6 +1064,8 @@ function splitRegion(lines, aboveLine) {
      Capo: 2
      Tempo: 120
      Step length: 1/2 beat
+     Spacing: 1
+     Scroll speed: 12
 
    The tuning is written low string first, the way tunings usually are. It
    says how many strings a tab line has, so the reader does not have to work
@@ -1025,12 +1081,20 @@ function splitRegion(lines, aboveLine) {
    opened. A step is a beat unless the file says otherwise, so that line is
    only written for a half or a quarter. A file with neither line, written
    before there were any, is played at the tempo this browser remembers for
-   it, as it always was. */
+   it, as it always was.
+
+   The spacing line is what the Spacing box shows, the number of dashes
+   between one note and the next. A tab with tab lines always has it, so the
+   page does not have to work the spacing out from the tab lines, which it
+   still does for a file that has none. The scroll speed line is the Speed
+   that Auto-scroll has for this tab, once one has been set for it. */
 const CAPO_LINE = /^capo:[ \t]*(\d{1,2})[ \t]*$/i;
 const TEMPO_LINE = /^tempo:[ \t]*(\d{1,3})(?:[ \t]*bpm)?[ \t]*$/i;
 const UNIT_LINE = /^step length:[ \t]*(1|1\/2|½|1\/4|¼)(?:[ \t]*beats?)?[ \t]*$/i;
 const UNIT_SAID = { '1': 1, '1/2': 0.5, '½': 0.5, '1/4': 0.25, '¼': 0.25 };
 const UNIT_NAMES = { 1: '1 beat', 0.5: '1/2 beat', 0.25: '1/4 beat' };
+const SPACING_LINE = /^spacing:[ \t]*(\d{1,2})[ \t]*$/i;
+const SCROLL_LINE = /^scroll speed:[ \t]*(\d{1,2})[ \t]*$/i;
 const TUNING_LINE = /^tuning:[ \t]*(\S.*?)[ \t]*$/i;
 const STRING_NAME = /^[A-Ga-g][#b]?$/;
 const USUAL_TUNING = 'e B G D A E';   // high string first, as in the Tuning box
@@ -1051,6 +1115,10 @@ function settingSaid(line) {
   if (tempo) return ['tempo', clamp(Number(tempo[1]), 30, 300)];
   const unit = UNIT_LINE.exec(line);
   if (unit) return ['unit', UNIT_SAID[unit[1]]];
+  const spacing = SPACING_LINE.exec(line);
+  if (spacing) return ['step', clamp(Number(spacing[1]) + 1, 1, 16)];   // a step is one more than the spacing
+  const scroll = SCROLL_LINE.exec(line);
+  if (scroll) return ['scroll', clamp(Number(scroll[1]), 1, SCROLL_LEVELS)];
   const tuning = tuningSaid(line);
   return tuning ? ['tuning', tuning] : null;
 }
@@ -1081,9 +1149,9 @@ function readSettings(lines) {
 // a chord chart on its own, only says it when it is not the usual one.
 const saysTuning = doc => doc.systems.length > 0 || doc.tuning.join(' ') !== USUAL_TUNING;
 
-// The tab as text, spaced as described above splitRegion(), which reads it
-// back. bare leaves the settings lines out, for the copy from Download and
-// Copy, which says them in its own way.
+// The tab as text, with the blank lines described above splitRegion(), which
+// reads it back. bare leaves the settings lines out, for the copy from
+// Download and Copy, which says them in its own way.
 function toText(doc = state, bare = false) {
   const out = [];
   if (!bare) {
@@ -1091,38 +1159,91 @@ function toText(doc = state, bare = false) {
     if (Number.isInteger(doc.capo)) out.push(`Capo: ${doc.capo}`);
     if (Number.isInteger(doc.tempo)) out.push(`Tempo: ${doc.tempo}`);
     if (doc.unit === 0.5 || doc.unit === 0.25) out.push(`Step length: ${UNIT_NAMES[doc.unit]}`);
+    if (doc.systems.length) out.push(`Spacing: ${doc.step - 1}`);
+    if (Number.isInteger(doc.scroll)) out.push(`Scroll speed: ${doc.scroll}`);
     if (out.length) out.push('');
   }
-  const top = out.length;   // where the page's own text begins
-  // What starts a section of the song, after the first, has a blank line more above it.
-  const starts = new Set(songSections(doc).slice(1).map(part => part.at));
-  const apart = item => { if (starts.has(item) && out.length > top) out.push(''); };
-  const sections = (list, sys) => {
-    let any = false;
-    for (const sec of list || []) {
-      const lines = tidy(sec.text);
-      if (!lines.length) continue;
-      apart(sec);
-      out.push(...lines, '');
-      any = true;
-    }
-    // A tab line's own text sits right on its rows and is known by that. Text
-    // with a blank line in it is not, and neither are the closing notes. Those
-    // get a second blank line: what follows is not part of the last section.
-    if (any && !(sys && !tidy(sys.label).includes(''))) out.push('');
-    return any;
+  // The blank lines above a thing: as many as the file had there, or else the
+  // usual number. Never fewer than it takes for the thing to be read back as
+  // what it is, when something typed since then needs more.
+  const usual = usualGaps(doc);
+  const gap = (thing, has, least) => {
+    for (let n = Math.max(least, Number.isInteger(has) ? has : usual.get(thing)); n > 0; n--) out.push('');
+  };
+  // One stretch of text, section by section, each with its own blank lines
+  // left as they are. Only the last is kept from having two in a row, since
+  // what came after those would be the tab line's own text, or the closing notes.
+  const sections = list => {
+    const kept = (list || []).filter(sec => sec.text.trim() !== '');
+    kept.forEach((sec, k) => {
+      gap(sec, sec.gap, 0);
+      out.push(...(k < kept.length - 1 ? ownLines(sec.text) : tidy(sec.text)));
+    });
+    return kept.length > 0;
   };
   for (const sys of doc.systems) {
-    const after = sections(sys.above, sys);
-    apart(sys);
-    if (sys.label !== '') out.push(...(after ? tidy(sys.label) : sys.label.split('\n')));
+    const after = sections(sys.above);
+    // A tab line's own text sits right on its rows and is known by that, so a
+    // blank line under the section above is enough. Text with a blank line in
+    // it needs two, and so do the closing notes.
+    const label = after ? tidy(sys.label) : sys.label === '' ? [] : sys.label.split('\n');
+    // Where the file has two blank lines above such text, a blank line between it and the rows is the file's too.
+    if (after && label.length && sys.gap >= 2 && /\n[ \t]*$/.test(sys.label)) label.push('');
+    gap(sys, sys.gap, after && label.length ? (label.includes('') ? 2 : 1) : 0);
+    out.push(...label);
     doc.tuning.forEach((_, r) => out.push(rowText(sys, r, doc)));
-    out.push('');
   }
   const after = sections(doc.below);
-  if (doc.notes !== '') out.push(...(after ? tidy(doc.notes) : doc.notes.split('\n')));
+  const notes = after ? tidy(doc.notes) : doc.notes === '' ? [] : doc.notes.split('\n');
+  if (notes.length) {
+    gap(doc, doc.notesGap, after ? 2 : 0);
+    out.push(...notes);
+  }
   while (out.length && out[out.length - 1].trim() === '') out.pop();
   return out.join('\n') + '\n';
+}
+
+// How many blank lines stand above each thing on the page when the file has
+// not said otherwise, which is the way tabs are usually written out. Sections
+// are a blank line apart, a tab line is a blank line under its heading or
+// under the line before it, and what starts a section of the song has one
+// more. The closing notes are looked up by the tab itself.
+function usualGaps(doc = state) {
+  const starts = new Set(songSections(doc).slice(1).map(part => part.at));
+  const gaps = new Map();
+  let any = false;   // whether anything stands above
+  const sections = list => {
+    let some = false;
+    for (const sec of list || []) {
+      if (sec.text.trim() === '') continue;
+      gaps.set(sec, any ? 1 + (starts.has(sec) ? 1 : 0) : 0);
+      any = some = true;
+    }
+    return some;
+  };
+  for (const sys of doc.systems) {
+    const after = sections(sys.above);
+    gaps.set(sys, any ? (after && tidy(sys.label).includes('') ? 2 : 1) + (starts.has(sys) ? 1 : 0) : 0);
+    any = true;
+  }
+  const after = sections(doc.below);
+  gaps.set(doc, any ? (after ? 2 : 1) : 0);
+  return gaps;
+}
+
+// Some things on the page now have something else above them than they had:
+// they were moved, or something was put in or taken out above them. Those are
+// spaced the usual way from here on, whatever the file had. `was` is the page
+// before the change, as sequence() gave it.
+function regap(was) {
+  const thing = item => item.sec || item.sys;
+  const above = new Map(was.map((item, k) => [thing(item), k ? thing(was[k - 1]) : null]));
+  const now = sequence();
+  now.forEach((item, k) => {
+    if (above.get(thing(item)) !== (k ? thing(now[k - 1]) : null)) delete thing(item).gap;
+  });
+  const last = list => (list.length ? thing(list[list.length - 1]) : null);
+  if (last(was) !== last(now)) delete state.notesGap;
 }
 
 // Everything on the page from top to bottom: text sections ({ sec }) and tab lines ({ sys }).
@@ -1138,6 +1259,7 @@ function sequence(doc = state) {
 
 // Put the page in a new order. Sections end up above the tab line that follows them.
 function setSequence(seq) {
+  const was = sequence();
   const systems = [];
   let run = [];
   for (const item of seq) {
@@ -1148,6 +1270,7 @@ function setSequence(seq) {
   }
   state.systems = systems;
   state.below = run;
+  regap(was);
 }
 
 // The sections of the song, in page order. A heading with tab lines under it
@@ -1272,6 +1395,7 @@ function fromText(text) {
   if ('tempo' in said) doc.tempo = said.tempo;
   if ('unit' in said) doc.unit = said.unit;
   else if ('tempo' in said) doc.unit = 1;
+  if ('scroll' in said) doc.scroll = said.scroll;
   let told = said.tuning || null;   // the tuning line's names, low string first
   let strings = 0;   // how many strings a tab line has: from the tuning line, or else from the first block of tab lines found
   if (told) {
@@ -1329,12 +1453,11 @@ function fromText(text) {
     if (strings && run.length % strings === 0) {
       for (let k = 0; k < run.length; k += strings) {
         const parsed = parseRows(run.slice(k, k + strings).map(m => m[3]), strings);
-        const text = k === 0 ? splitRegion(block, true) : { sections: [], rest: '' };
-        doc.systems.push({ above: text.sections, label: text.rest, width: lineWidth(parsed), cols: parsed });
+        const text = k === 0 ? splitRegion(block, true) : { sections: [], rest: '', gap: 0 };
+        doc.systems.push({ above: text.sections, label: text.rest, gap: text.gap, width: lineWidth(parsed), cols: parsed });
       }
       block = [];
       i = j;
-      if (i < lines.length && lines[i].trim() === '') i++;   // the blank line that separates tab lines
     } else {
       block.push(...lines.slice(i, j));   // looks like tab but doesn't fit this one's strings: keep it as text
       i = j;
@@ -1343,10 +1466,21 @@ function fromText(text) {
   const closing = splitRegion(block);
   doc.below = closing.sections;
   doc.notes = closing.rest;
+  doc.notesGap = closing.gap;
   if (!doc.systems.length && !doc.below.length && !doc.notes.trim()) {   // quite empty: start with a tab line. Words alone are a chord chart.
     doc.systems.push({ above: [], label: '', width: DEFAULT_WIDTH, cols: makeCols(DEFAULT_WIDTH, doc.tuning.length) });
   }
-  doc.step = inferStep(doc) || prefs.step;
+  // The blank lines above a thing are remembered only where the file has
+  // some other number of them than usual. So a page spaced the usual way
+  // stays so as things are added to it and moved, and one spaced some other
+  // way is written back the way it came.
+  const usual = usualGaps(doc);
+  for (const item of sequence(doc)) {
+    const thing = item.sec || item.sys;
+    if (thing.gap === usual.get(thing)) delete thing.gap;
+  }
+  if (doc.notes === '' || doc.notesGap === usual.get(doc)) delete doc.notesGap;
+  doc.step = said.step || inferStep(doc) || prefs.step;   // as the file says, or else as its tab lines are written
   return doc;
 }
 
@@ -1445,6 +1579,7 @@ function loadPrefs() {
     prefs.insert = saved.insert !== false;
     prefs.last = typeof saved.last === 'string' ? saved.last : '';
     prefs.theme = saved.theme in THEMES ? saved.theme : 'System';
+    prefs.scroll = clamp(parseInt(saved.scroll, 10) || 10, 1, SCROLL_LEVELS);
     prefs.play = saved.play && typeof saved.play === 'object' ? saved.play : {};
   } catch (err) { /* defaults */ }
 }
@@ -1589,6 +1724,7 @@ function uniqueName(base) {
 async function openTab(name) {
   const text = await files.read(name);
   stopPlayback();
+  stopScroll();
   state = fromText(text);
   // Measures written without their step of dashes at each end get it here. The
   // file itself is left as it was until the tab is next changed.
@@ -1616,6 +1752,12 @@ async function openTab(name) {
     }
     delete old.tempo;
     delete old.unit;
+  }
+  // So was the speed of Auto-scroll.
+  if (old && 'scroll' in old && !isPublished(name)) {
+    const level = Math.round(Number(old.scroll));
+    if (state.scroll === null && level >= 1) state.scroll = clamp(level, 1, SCROLL_LEVELS);
+    delete old.scroll;
   }
   cur = { s: 0, c: state.systems.length ? startCol(state.systems[0].cols) : 0, r: 0 };
   picked = null;
@@ -1688,6 +1830,8 @@ function fromExport(text) {
   let end = 4;   // where the heading stops: after the capo, or after the tempo and step length that follow it
   if (TEMPO_LINE.test(lines[end] || '')) end++;
   if (UNIT_LINE.test(lines[end] || '')) end++;
+  if (SPACING_LINE.test(lines[end] || '')) end++;
+  if (SCROLL_LINE.test(lines[end] || '')) end++;
   if ((lines[end] || '').trim()) return text;
   const settings = [lines[2], ...(capo[1].toLowerCase() === 'none' ? [] : [lines[3]]), ...lines.slice(4, end)];
   return [...settings, ...lines.slice(end)].join('\n');
@@ -1873,6 +2017,30 @@ const CHORD = /^(?:[A-G][#b]?(?:maj|min|dim|aug|sus|add|m|M|\+|°)?\d*(?:(?:maj|
 const CHART_LINE = 44;   // pixels: 22 for the chords, 22 for the words
 
 const isChordLine = line => line.trim() !== '' && line.trim().split(/\s+/).every(word => CHORD.test(word));
+
+/* What a line of a chord chart is, the file says. A line of chord names is a
+   line of chords, and any other line is words. Where that reading would be
+   wrong, the line ends in a mark that says which of the two it is. The page
+   does not show the mark:
+
+     Em7    Cma7  {chords}     a chord that is not a chord name, such as a misspelt one
+     A  {lyrics}               words that are also the name of a chord
+     {lyrics}                  alone on a line: the empty line of words under a line of chords
+
+   So whatever is typed over the words as a chord is still one when the tab
+   is next opened, and the same goes for the words. The page writes a mark
+   only on a line that would be read as something else without it. */
+const MARK = /[ \t]*\{(chords|lyrics)\}[ \t]*$/i;
+// A line of a chart as { body, says }: its text without the mark, and what the mark said: 'chords', 'lyrics', or null with no mark.
+function unmark(line) {
+  const m = MARK.exec(line);
+  return m ? { body: line.slice(0, m.index), says: m[1].toLowerCase() } : { body: line, says: null };
+}
+// Whether a line of a chart is a line of chords.
+function chordRow(line) {
+  const { body, says } = unmark(line);
+  return says === 'chords' ? body.trim() !== '' : says === null && isChordLine(body);
+}
 // Text that is chord names and nothing else, as written over the measures of a tab line.
 const chordNames = text => text.trim() !== '' && text.split('\n').every(line => line.trim() === '' || isChordLine(line));
 
@@ -1892,25 +2060,27 @@ function heading(was, text) {
 
 function isChart(text) {
   const lines = text.split('\n');
-  return lines.some((line, i) => SECTION.test(line) ||
-    (isChordLine(line) && i + 1 < lines.length && lines[i + 1].trim() !== '' && !isChordLine(lines[i + 1])));
+  return lines.some((line, i) => SECTION.test(line) || MARK.test(line) ||
+    (chordRow(line) && i + 1 < lines.length && lines[i + 1].trim() !== '' && !chordRow(lines[i + 1])));
 }
 
 // Plain text -> one entry per line of words: { text, chords: [{ pos, name }] }.
 // A line of chords belongs to the line of words under it. With no words under
 // it, it stands over an empty line.
 function parseChart(text) {
-  const src = text.split('\n');
+  const raw = text.split('\n');
+  const src = raw.map(unmark);
   const out = [];
   for (let i = 0; i < src.length; i++) {
-    if (!isChordLine(src[i])) {
-      out.push({ text: src[i], chords: [] });
+    if (!chordRow(raw[i])) {
+      out.push({ text: src[i].body, chords: [] });
       continue;
     }
-    const chords = [...src[i].matchAll(/\S+/g)].map(m => ({ pos: m.index, name: m[0] }));
+    const chords = [...src[i].body.matchAll(/\S+/g)].map(m => ({ pos: m.index, name: m[0] }));
     const under = src[i + 1];
-    if (under !== undefined && under.trim() !== '' && !isChordLine(under) && !SECTION.test(under)) {
-      out.push({ text: under, chords });
+    // The words under it are the next line, when that is words. A line marked as words is, even an empty one.
+    if (under && !chordRow(raw[i + 1]) && (under.says === 'lyrics' || (under.body.trim() !== '' && !SECTION.test(under.body)))) {
+      out.push({ text: under.body, chords });
       i++;
     } else {
       out.push({ text: '', chords });
@@ -1932,16 +2102,24 @@ function placeChords(chords) {
 
 function chartText(lines) {
   const out = [];
-  for (const line of lines) {
+  lines.forEach((line, k) => {
     const text = line.head == null ? line.text : line.head;   // a heading is saved with its brackets, whatever the box shows meanwhile
     if (line.chords.length) {
       let row = '';
       for (const chord of placeChords(line.chords)) row = row.padEnd(chord.at) + chord.name;
-      out.push(row);
-      if (text === '') continue;   // chords over nothing: just the line of chords
+      out.push(chordRow(row) ? row : `${row}  {chords}`);   // a chord that is not a chord name is still a chord
+      if (text.trim() === '') {
+        // Chords over nothing: just the line of chords. Words on the next
+        // line with no chords of their own would be read as the words under
+        // these, so then the empty line says that it is there.
+        const next = lines[k + 1];
+        if (next && !next.chords.length && next.head == null && next.text.trim() !== '' && !SECTION.test(next.text)) out.push('{lyrics}');
+        return;
+      }
     }
-    out.push(text);
-  }
+    // Words that would be read as a line of chords say that they are words.
+    out.push(line.head == null && text.trim() !== '' && (isChordLine(text) || MARK.test(text)) ? `${text}  {lyrics}` : text);
+  });
   return out.join('\n');
 }
 
@@ -2578,20 +2756,25 @@ const arrangement = doc => JSON.stringify([
 function adoptText() {
   const fresh = fromText(toText());
   if (fresh.systems.length !== state.systems.length || arrangement(fresh) === arrangement(state)) return false;
+  // With the texts go the blank lines above them, so the tab's text is the same after this as before.
+  const gapOf = (to, key, from) => { if (key in from) to[key] = from[key]; else delete to[key]; };
   fresh.systems.forEach((sys, i) => {
     state.systems[i].above = sys.above;
     state.systems[i].label = sys.label;
+    gapOf(state.systems[i], 'gap', sys);
   });
   state.below = fresh.below;
   state.notes = fresh.notes;
+  gapOf(state, 'notesGap', fresh);
   // A capo line typed at the very top of the page is the setting now. So is a
   // tuning line typed there, on a page with no tab lines for it to change.
   const retuned = !state.systems.length && fresh.tuning.join(' ') !== state.tuning.join(' ');
   // The same goes for a tempo or a step length line.
-  if (fresh.capo !== state.capo || fresh.tempo !== state.tempo || fresh.unit !== state.unit || retuned) {
+  if (fresh.capo !== state.capo || fresh.tempo !== state.tempo || fresh.unit !== state.unit || fresh.scroll !== state.scroll || retuned) {
     state.capo = fresh.capo;
     state.tempo = fresh.tempo;
     state.unit = fresh.unit;
+    state.scroll = fresh.scroll;
     if (retuned) state.tuning = fresh.tuning;
     syncControls();
   }
@@ -2659,9 +2842,11 @@ function addChart(i) {
 // Or at the very end of the page.
 function addChartAtEnd() {
   snapshot();
+  const was = sequence();
   if (state.notes.trim()) state.below.push({ text: state.notes });
   state.notes = '';
   state.below.push(newChart());
+  regap(was);
   adoptText();
   showSection(state.below[state.below.length - 1], Infinity);
 }
@@ -2844,9 +3029,6 @@ function render() {
   $('redo').disabled = !redoStack.length;
   const capo = $('capo');
   if (document.activeElement !== capo) capo.value = playSettings().capo;   // an undo, or a capo line typed into the text, may just have changed it
-  const width = $('width');
-  if (document.activeElement !== width) width.value = state.systems.length ? state.systems[cur.s].width : '';
-  width.disabled = !state.systems.length || !sysEmpty(state.systems[cur.s]);   // only a blank line's width is anyone's to set
   const key = names.join('\n') + '\n\n' + current;
   if (key !== listed) {
     const select = $('tabs');
@@ -2870,6 +3052,7 @@ function syncControls() {
   set($('tempo'), sound.tempo);
   set($('capo'), sound.capo);
   $('unit').value = String(sound.unit);
+  showScroll();
 }
 
 function commit(scroll = true) {
@@ -2903,7 +3086,9 @@ function snapshot() {
 
 function restore(json) {
   const o = JSON.parse(json);
+  const scroll = state.scroll;   // not a change that Undo takes back
   state = o.state;
+  state.scroll = scroll;
   cur = o.cur;
   picked = null;
   pending = null;
@@ -3099,7 +3284,8 @@ function nextLine() {
 /* ---------- editing ---------- */
 
 // A line with notes or bar lines in it is exactly as wide as its measures. A
-// blank line has no measure to go by, and keeps the width it was given.
+// blank line has no measure to go by, and keeps the width it was made with:
+// that of the line it was added after.
 function fit(sys) {
   const c = sys.cols;
   if (!sysEmpty(sys)) {
@@ -3580,7 +3766,9 @@ function moveLine(i, d) {
 
 function addLineBelow(i) {
   snapshot();
+  const was = sequence();
   state.systems.splice(i + 1, 0, newSystem(state.systems[i]));
+  regap(was);
   cur.s = i + 1;
   cur.c = startCol(cols());
 }
@@ -3588,14 +3776,18 @@ function addLineBelow(i) {
 // The copy takes the text above the line with it, and the cursor moves to the copy.
 function copyLine(i) {
   snapshot();
+  const was = sequence();
   const copy = JSON.parse(JSON.stringify(state.systems[i]));
   copy.above = [];   // the sections above the line are not part of it
+  delete copy.gap;   // nor are the blank lines above it
   state.systems.splice(i + 1, 0, copy);
+  regap(was);
   cur.s = i + 1;
 }
 
 function removeLine(i) {
   snapshot();
+  const was = sequence();
   const [gone] = state.systems.splice(i, 1);
   // The text sections above the line are not part of it. They stay where they are.
   const after = state.systems[i];
@@ -3607,6 +3799,7 @@ function removeLine(i) {
     if (next) next.label = gone.label + (next.label ? '\n\n' + next.label : '');
     else state.notes = gone.label + (state.notes ? '\n\n' + state.notes : '');
   }
+  regap(was);
   if (cur.s > i) cur.s--;
   ensureLine();
 }
@@ -3903,17 +4096,6 @@ function applyTuning(text) {
     }
   }
   syncControls();
-  commit(false);
-}
-
-function applyWidth(value) {
-  const sys = state.systems[cur.s];
-  if (!sys) return;
-  const w = clamp(parseInt(value, 10) || sys.width, 4, MAX_WIDTH);
-  if (w !== sys.width && sysEmpty(sys)) {   // a line with anything in it is as wide as its measures
-    snapshot();
-    sys.width = w;
-  }
   commit(false);
 }
 
@@ -4318,6 +4500,114 @@ function playSection(k) {
   if (!same) startPlayback(k, false);
 }
 
+/* ---------- auto-scroll ---------- */
+
+// For reading a tab while playing it: the page moves up by itself, at a steady
+// speed, until it reaches its end. It has nothing to do with Play, and both
+// can run at once.
+//
+// The speed is one of 20 levels, each about a fifth faster than the one
+// before, since a chord chart wants a few pixels a second and a fast tab
+// wants dozens. Each tab remembers its own level, next to its tempo, and a
+// tab that has none yet starts at the level last set for any tab.
+const SCROLL_LEVELS = 20;
+const scrollSpeed = level => 2 * 40 ** ((level - 1) / (SCROLL_LEVELS - 1));   // pixels a second: 2 at level 1, 80 at level 20
+const SCROLL_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5l4 4 4-4M4 8.5l4 4 4-4"/></svg>';
+
+let scrolling = null;   // the scrolling in progress
+
+// The speed for this tab: the one in its file, or else the last one set
+// anywhere. A song that comes with the page stays as it is published, so a
+// speed set for one of those is kept by this browser, and goes first.
+const scrollLevel = () => {
+  const own = Math.round(Number((prefs.play[current] || {}).scroll)) || 0;
+  return clamp(own || (Number.isInteger(state.scroll) ? state.scroll : prefs.scroll), 1, SCROLL_LEVELS);
+};
+
+// The speed is kept in the tab's file, like its tempo. It is not a change to
+// undo: Undo leaves it as it is.
+function setScrollLevel(n) {
+  const level = clamp(Math.round(Number(n)) || scrollLevel(), 1, SCROLL_LEVELS);
+  prefs.scroll = level;
+  if (isPublished(current)) { setPlaySetting('scroll', level); return; }   // which also shows it
+  savePrefs();
+  state.scroll = level;
+  syncControls();
+  queueSave();
+}
+
+// The button and the speed beside it, as things stand.
+function showScroll() {
+  const on = Boolean(scrolling);
+  const btn = $('scroll-go');
+  const slider = $('scroll-speed');
+  const level = scrollLevel();
+  $('scroller').classList.toggle('on', on);
+  btn.innerHTML = `${on ? STOP_ICON : SCROLL_ICON}<span>Auto-scroll</span>`;
+  btn.setAttribute('aria-pressed', String(on));
+  btn.title = on
+    ? `Stop scrolling (${keys('Shift Ctrl Enter')} or Esc)`
+    : `Scroll the page by itself, for reading the tab while you play it (${keys('Shift Ctrl Enter')}). It stops at the end of the page, on Esc, and when you type.`;
+  if (document.activeElement !== slider) slider.value = level;   // not from under a hand that is on it
+  $('scroll-n').textContent = level;
+}
+
+// One frame of it. The place the page should be at is counted in fractions of
+// a pixel and the page is put there, so the slowest speeds still move evenly.
+function scrollOn(now) {
+  const s = scrolling;
+  if (!s) return;
+  // The time since the last frame, however few frames the browser is drawing,
+  // so the speed is the same in a window that is being drawn slowly. Never
+  // more than a second of it: after a spell in the background, where no frames
+  // are drawn at all, the page goes on from where it was.
+  const seconds = clamp(now - s.last, 0, 1000) / 1000;
+  s.last = now;
+  const at = window.scrollY;
+  if (s.held || Math.abs(at - s.put) > 1) {
+    // The page is somewhere other than it was put: it was moved by the wheel,
+    // the scroll bar, a finger, or the cursor going to another line. It is
+    // left alone until that is over, and the scrolling goes on from there.
+    s.y = s.put = at;
+    if (!s.held) s.wait = now + 300;
+  } else if (now >= s.wait) {
+    s.y += scrollSpeed(scrollLevel()) * seconds;
+    window.scrollTo(0, s.y);
+    s.put = window.scrollY;
+    // The end of the page: the bottom is in view, or the page would go no further.
+    if (s.put >= document.documentElement.scrollHeight - window.innerHeight - 1 || s.y - s.put > 2) {
+      stopScroll();
+      return;
+    }
+  }
+  s.frame = requestAnimationFrame(scrollOn);
+}
+
+function startScroll() {
+  if (scrolling) return;
+  const end = document.documentElement.scrollHeight - window.innerHeight;
+  if (end < 1) {
+    say('The whole tab is in view, so there is nothing to scroll');
+    return;
+  }
+  if (window.scrollY >= end - 1) window.scrollTo(0, 0);   // from the end of the page, it starts again at the top
+  const at = window.scrollY;
+  scrolling = { y: at, put: at, last: performance.now(), wait: 0, held: false, frame: 0 };
+  scrolling.frame = requestAnimationFrame(scrollOn);
+  showScroll();
+}
+
+function stopScroll() {
+  if (!scrolling) return;
+  cancelAnimationFrame(scrolling.frame);
+  scrolling = null;
+  showScroll();
+}
+
+function toggleScroll() {
+  if (scrolling) stopScroll(); else startScroll();
+}
+
 /* ---------- copy and download ---------- */
 
 // What Download and Copy hand over: the tab's text with its name, tuning and
@@ -4337,6 +4627,9 @@ function exportText() {
     // The tempo and the step length, as the file has them: nothing for a tab whose tempo was never set.
     ...(Number.isInteger(state.tempo) ? [`Tempo: ${state.tempo}`] : []),
     ...(state.unit === 0.5 || state.unit === 0.25 ? [`Step length: ${UNIT_NAMES[state.unit]}`] : []),
+    // And the spacing and the scroll speed, so that a copy that is uploaded again is the same tab.
+    ...(state.systems.length ? [`Spacing: ${state.step - 1}`] : []),
+    ...(Number.isInteger(state.scroll) ? [`Scroll speed: ${state.scroll}`] : []),
   ];
   return `${head.join('\n')}\n\n${toText(state, true)}`;
 }
@@ -4517,7 +4810,7 @@ document.addEventListener('keydown', e => {
     if (!(e.metaKey || e.ctrlKey) || e.altKey || altGr) return;
     const l = k.toLowerCase();
     if (l === 's') { e.preventDefault(); saveNow(); download(); }
-    else if (k === 'Enter') { e.preventDefault(); togglePlayback(); }
+    else if (k === 'Enter') { e.preventDefault(); if (e.shiftKey) toggleScroll(); else togglePlayback(); }
     else if (l === 'z') undoFromField(e.target, !e.shiftKey);
     else if (l === 'y') undoFromField(e.target, false);
     return;
@@ -4527,13 +4820,25 @@ document.addEventListener('keydown', e => {
     if (l === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     else if (l === 'y') { e.preventDefault(); redo(); }
     else if (l === 's') { e.preventDefault(); saveNow(); download(); }
-    else if (k === 'Enter') { e.preventDefault(); togglePlayback(); }
+    else if (k === 'Enter') { e.preventDefault(); if (e.shiftKey) toggleScroll(); else togglePlayback(); }
     return;
   }
   // Alt Enter sounds the notes at the cursor. It is not typing, so a 12 or a 5h7 in progress goes on after it.
   if (e.altKey && !altGr && k === 'Enter') { e.preventDefault(); playColumn(); return; }
   if (e.target instanceof HTMLElement && e.target.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) return;
-  if (k === 'Escape') { if (playing) stopPlayback(); hushPreview(); }
+  if (k === 'Escape') { if (playing) stopPlayback(); hushPreview(); stopScroll(); }
+  // While the page is scrolling by itself the tab is being read, not written.
+  // - and + change the speed. Any other key that would type or move in the tab
+  // stops the scrolling where it is and does nothing else, so that no note is
+  // typed into a line that has gone out of view, and the page does not jump
+  // back to the cursor.
+  if (scrolling && (k.length === 1 || EDIT_KEYS.has(k))) {
+    e.preventDefault();
+    if (k === '-' || k === '_') setScrollLevel(scrollLevel() - 1);
+    else if (k === '+' || k === '=') setScrollLevel(scrollLevel() + 1);
+    else stopScroll();
+    return;
+  }
   // With a text section selected and the typing not in it, the keys that move and copy a line do the same to the section.
   if (picked && e.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) {
     e.preventDefault();
@@ -4715,7 +5020,6 @@ sheet.addEventListener('click', e => {
 
 $('title').addEventListener('change', e => run(() => renameTab(e.target.value)));
 $('tuning').addEventListener('change', e => applyTuning(e.target.value));
-$('width').addEventListener('change', e => applyWidth(e.target.value));
 $('spacing').addEventListener('change', e => applySpacing(e.target.value));
 for (const id of ['auto', 'insert']) {
   $(id).addEventListener('change', e => {
@@ -4729,7 +5033,7 @@ for (const id of ['auto', 'insert']) {
 // In the boxes at the top, Enter keeps what was typed and Escape puts back
 // what the box held when the typing went into it. Both hand the keys back to
 // the tab.
-for (const id of ['title', 'tuning', 'spacing', 'width', 'tempo', 'capo']) {
+for (const id of ['title', 'tuning', 'spacing', 'tempo', 'capo']) {
   const box = $(id);
   let was = box.value;
   box.addEventListener('focus', () => { was = box.value; });
@@ -4923,6 +5227,24 @@ const onClick = (id, fn) => $(id).addEventListener('click', e => { fn(e.currentT
 $('tempo').addEventListener('change', e => setSound('tempo', clamp(Math.round(Number(e.target.value)) || playSettings().tempo, 30, 300)));
 $('capo').addEventListener('change', e => setCapo(clamp(Math.round(Number(e.target.value)) || 0, 0, 12)));
 $('unit').addEventListener('change', e => { setSound('unit', Number(e.target.value)); e.target.blur(); });
+onClick('scroll-go', toggleScroll);
+// The speed changes as the slider is dragged, so the page shows what it does.
+// Letting go of it, Enter and Escape hand the keys back to the tab.
+$('scroll-speed').addEventListener('input', e => setScrollLevel(e.target.value));
+$('scroll-speed').addEventListener('pointerup', e => e.target.blur());
+$('scroll-speed').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); });
+// Typing in any text box stops the scrolling too: the box has to stay where it is.
+const onScroller = el => el instanceof Element && Boolean(el.closest('.scroller'));
+document.addEventListener('input', e => { if (scrolling && !onScroller(e.target)) stopScroll(); }, true);
+// A finger on the page holds it still, and the scrolling goes on from wherever the finger leaves it.
+window.addEventListener('touchstart', e => { if (scrolling && !onScroller(e.target)) scrolling.held = true; }, { passive: true });
+for (const type of ['touchend', 'touchcancel']) {
+  window.addEventListener(type, e => {
+    if (!scrolling || e.touches.length) return;
+    scrolling.held = false;
+    scrolling.wait = performance.now() + 300;
+  }, { passive: true });
+}
 onClick('undo', undo);
 onClick('redo', redo);
 onClick('download', download);
@@ -5064,6 +5386,12 @@ if (onMac) {
   document.querySelectorAll('.k-del').forEach(el => { el.innerHTML = 'Add <kbd>fn</kbd> to blank in place.'; });
   document.querySelectorAll('.k-ends').forEach(el => { el.innerHTML = '<kbd>fn</kbd> <kbd>←</kbd> <kbd>→</kbd>'; });
   document.querySelectorAll('.k-redo').forEach(el => el.remove());
+} else {
+  // Three keys named in words are wider than the column of keys, so there Shift keeps its sign and the keys stand closer.
+  document.querySelectorAll('.k-wide').forEach(el => {
+    el.style.wordSpacing = '-3px';
+    el.querySelector('.k-shift').textContent = '⇧';
+  });
 }
 // Tooltips name the key that does the same as the button.
 for (const [id, shortcut] of [['undo', 'Ctrl Z'], ['redo', 'Shift Ctrl Z'], ['download', 'Ctrl S']]) {
