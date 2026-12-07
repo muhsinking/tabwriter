@@ -787,6 +787,19 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
             <option value="continue">Continue</option>
           </select>
         </label>
+        <label class="field" title="What the notes are played with. Plucked string is made in the page. The others are recorded guitar notes, which come with the page. It is kept in this browser, for every tab. To hear it, play a section, or press Alt Enter on a note. Recordings: the FreePats Spanish classical guitar (CC0), and FluidR3 GM by Frank Wen, from MIDI.js Soundfonts (CC BY 3.0)."><span>Sound</span>
+          <select id="voice">
+            <option>Plucked string</option>
+            <option>Classical guitar</option>
+            <option>Nylon guitar</option>
+            <option>Steel guitar</option>
+            <option>Clean electric</option>
+            <option>Jazz electric</option>
+            <option>Muted electric</option>
+            <option>Overdriven</option>
+            <option>Distortion</option>
+          </select>
+        </label>
       </div>
       <div class="set">
         <label class="check" title="Move the cursor on to the next note position after each fret you type"><input id="auto" type="checkbox"><span>Auto-advance</span></label>
@@ -982,7 +995,7 @@ const emptyDoc = step => ({
   systems: [{ above: [], label: '', width: DEFAULT_WIDTH, cols: makeCols(DEFAULT_WIDTH, 6) }],
 });
 
-let prefs = { step: 2, auto: false, insert: true, last: '', theme: 'System', scroll: 10, play: {} };   // scroll: the auto-scroll speed last set. play: what this browser keeps for a tab by its name, such as its own auto-scroll speed for a song that comes with the page
+let prefs = { step: 2, auto: false, insert: true, last: '', theme: 'System', voice: 'Plucked string', scroll: 10, play: {} };   // voice: the sound notes are played with. scroll: the auto-scroll speed last set. play: what this browser keeps for a tab by its name, such as its own auto-scroll speed for a song that comes with the page
 let state = emptyDoc(2);
 let current = '';     // name of the open tab file
 let names = [];       // every tab file
@@ -1695,6 +1708,7 @@ function loadPrefs() {
     prefs.insert = saved.insert !== false;
     prefs.last = typeof saved.last === 'string' ? saved.last : '';
     prefs.theme = saved.theme in THEMES ? saved.theme : 'System';
+    prefs.voice = saved.voice in VOICES ? saved.voice : 'Plucked string';
     prefs.scroll = clamp(parseInt(saved.scroll, 10) || 10, 1, SCROLL_LEVELS);
     prefs.play = saved.play && typeof saved.play === 'object' ? saved.play : {};
   } catch (err) { /* defaults */ }
@@ -3177,6 +3191,7 @@ function syncControls() {
   set($('capo'), sound.capo);
   $('unit').value = String(sound.unit);
   $('after').value = sound.chain ? 'continue' : 'stop';
+  $('voice').value = prefs.voice;
   showScroll();
 }
 
@@ -4497,6 +4512,121 @@ function pluckSound(midi) {
   return sound;
 }
 
+// The other sounds in the Sound list are recorded guitar notes, one MP3 a
+// note, kept beside the page in sounds/ (sounds/CREDITS.md says whose they
+// are) and fetched when a note is first wanted. Not every note has a
+// recording: one that has none is the nearest recording played a little
+// slower or faster. The FluidR3 ones are also on the pages of MIDI.js
+// Soundfonts, which is where they came from, and they are fetched from there
+// when they cannot be had here: the page was opened straight from disk, or it
+// comes from a server.py that was started before there was a sounds folder.
+const VOICE_HOME = 'sounds/';
+const VOICE_AWAY = 'https://gleitz.github.io/midi-js-soundfonts/';
+const THIRDS = [36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90];   // every third note from C2 to F#6
+const VOICES = {   // name in the Sound list: its folder, how loud it is played next to the others, the notes there are recordings of, and whether it is on those pages too
+  'Plucked string': null,   // made in the page, by pluckSound
+  'Classical guitar': { folder: 'FreePats/spanish_classical_guitar-mp3', level: 0.8, notes: [36, 38, 40, 43, 45, 48, 50, 52, 55, 57, 59, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84] },
+  'Nylon guitar': { folder: 'FluidR3_GM/acoustic_guitar_nylon-mp3', level: 0.8, notes: THIRDS, away: true },
+  'Steel guitar': { folder: 'FluidR3_GM/acoustic_guitar_steel-mp3', level: 0.9, notes: THIRDS, away: true },
+  'Clean electric': { folder: 'FluidR3_GM/electric_guitar_clean-mp3', level: 0.8, notes: THIRDS, away: true },
+  'Jazz electric': { folder: 'FluidR3_GM/electric_guitar_jazz-mp3', level: 0.85, notes: THIRDS, away: true },
+  'Muted electric': { folder: 'FluidR3_GM/electric_guitar_muted-mp3', level: 1.2, notes: THIRDS.filter(n => n <= 84), away: true },   // its two highest files have no sound in them
+  'Overdriven': { folder: 'FluidR3_GM/overdriven_guitar-mp3', level: 0.6, notes: THIRDS, away: true },
+  'Distortion': { folder: 'FluidR3_GM/distortion_guitar-mp3', level: 0.55, notes: THIRDS, away: true },
+};
+const FILE_NOTES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const recorded = new Map();   // "sound/note" -> { buffer, gain, lead } once the recording is here, the promise of it while it is on its way
+let waiting = null;           // set while Play or Alt Enter is holding back until its recordings are here
+
+// The recording a note is played from: the nearest one the sound has.
+const recordedNote = (voice, midi) => voice.notes.reduce((best, n) => (Math.abs(n - midi) < Math.abs(best - midi) ? n : best));
+
+// Start fetching whichever recordings these notes need and are not here yet.
+// Returns null when there is nothing to wait for. Otherwise a promise, kept
+// when every one has come or been given up on, of whether they all came. One
+// that did not come is asked for again the next time it is wanted.
+function fetchVoice(midis) {
+  const voice = VOICES[prefs.voice];
+  if (!voice) return null;
+  const { ctx } = audioOut();
+  const coming = [];
+  for (const n of new Set(midis.map(midi => recordedNote(voice, midi)))) {
+    const key = `${prefs.voice}/${n}`;
+    if (!recorded.has(key)) {
+      const giveUp = new AbortController();
+      const timer = setTimeout(() => giveUp.abort(), 8000);
+      const file = `${voice.folder}/${FILE_NOTES[n % 12]}${Math.floor(n / 12) - 1}.mp3`;
+      const get = home => fetch(home + file, { signal: giveUp.signal })
+        .then(res => (res.ok ? res.arrayBuffer() : Promise.reject(new Error(`${res.status} for ${home}${file}`))));
+      recorded.set(key, get(VOICE_HOME)
+        .catch(err => (voice.away ? get(VOICE_AWAY) : Promise.reject(err)))
+        .then(bytes => ctx.decodeAudioData(bytes))
+        .then(buffer => {
+          // As loud at its loudest as a plucked string is, and starting where its sound starts.
+          const sides = [];
+          for (let c = 0; c < buffer.numberOfChannels; c++) sides.push(buffer.getChannelData(c));
+          let peak = 0;
+          for (const data of sides) for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
+          if (!peak) throw new Error(`nothing to hear in ${file}`);
+          let first = 0;
+          while (sides.every(data => Math.abs(data[first]) < peak * 0.02)) first++;
+          recorded.set(key, { buffer, gain: (0.5 / peak) * voice.level, lead: Math.max(0, first / buffer.sampleRate - 0.002) });
+          return true;
+        })
+        .catch(() => { recorded.delete(key); return false; })
+        .finally(() => clearTimeout(timer)));
+    }
+    const at = recorded.get(key);
+    if (at instanceof Promise) coming.push(at);
+  }
+  return coming.length ? Promise.all(coming).then(came => came.every(Boolean)) : null;
+}
+
+// One note in the sound that is chosen: { buffer, speed, gain, lead }, where
+// lead is how far into the buffer the sound starts. A recording that is not
+// here (it is on its way, or could not be fetched) is played as a plucked string.
+function noteSound(midi) {
+  const voice = VOICES[prefs.voice];
+  const from = voice ? recordedNote(voice, midi) : midi;
+  const got = voice && recorded.get(`${prefs.voice}/${from}`);
+  if (got && got.buffer) return { ...got, speed: 2 ** ((midi - from) / 12) };
+  return { ...pluckSound(midi), gain: 1, lead: 0 };
+}
+
+// Play and Alt Enter wait for the recordings their notes need: a moment the
+// first time a note is played with a sound, and not at all after that. Returns
+// whether there is a wait. If there is, `then` is called when it is over,
+// unless something else has been asked for meanwhile.
+function holdForVoice(midis, then) {
+  const coming = fetchVoice(midis);
+  if (!coming) return false;
+  const mine = waiting = {};
+  const name = prefs.voice;
+  const slow = setTimeout(() => {
+    if (waiting === mine) toast(`Fetching the ${name} sound…`, { ms: 0, kind: 'voice' });
+  }, 600);
+  coming.then(all => {
+    clearTimeout(slow);
+    if (waiting !== mine) return;
+    waiting = null;
+    hideToast('voice');
+    if (!all) toast(`The ${name} sound could not be fetched, so this is the plucked string`, { ms: 6000 });
+    then();
+  });
+  return true;
+}
+
+// Another sound was picked from the list. The notes most tabs use are fetched
+// now, so that the first Play has less to wait for.
+function setVoice(name) {
+  if (!(name in VOICES)) return;
+  prefs.voice = name;
+  savePrefs();
+  const usual = [];
+  for (let midi = 40; midi <= 76; midi++) usual.push(midi);   // the open low E string to the twelfth fret of the high one
+  fetchVoice(usual);
+}
+
 const PLAY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.5 3.2v9.6L13 8z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';   // its weight is in the middle of the circle, so it looks centred
 const STOP_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>';
 
@@ -4515,6 +4645,10 @@ function showPlayButtons() {
 
 // Stop at once, or (when the tab has simply reached its end) let the last notes ring out.
 function stopPlayback(reachedEnd) {
+  if (waiting) {   // nothing has sounded yet: it was still fetching its recordings
+    waiting = null;
+    hideToast('voice');
+  }
   if (!playing) return;
   cancelAnimationFrame(playing.frame);
   if (!reachedEnd) {
@@ -4564,7 +4698,7 @@ function followPlayback() {
 // its heading says. Then Play stops, or, when the tab is set to continue
 // after a section, goes on through every section after it the same way, to
 // the end of the tab. A section with no notes in it is passed over.
-function startPlayback(k, fromCursor) {
+function startPlayback(k, fromCursor, fetched) {
   stopPlayback();
   hushPreview();
   const parts = songSections();
@@ -4599,6 +4733,8 @@ function startPlayback(k, fromCursor) {
   }
   const { ctx, out } = audioOut();
   ctx.resume();
+  // A recorded sound may have notes to fetch first: Play starts over when they are here.
+  if (!fetched && holdForVoice(notes.map(note => note.midi), () => startPlayback(k, fromCursor, true))) return;
   const stepSeconds = (60 / tempo) * unit;
   const startAt = ctx.currentTime + 0.12;
   const sources = [];
@@ -4611,15 +4747,15 @@ function startPlayback(k, fromCursor) {
     together = note.t === chordTime ? together + 1 : 0;
     chordTime = note.t;
     const when = startAt + note.t * stepSeconds + together * 0.012;
-    const { buffer, speed } = pluckSound(note.midi);
+    const { buffer, speed, gain, lead } = noteSound(note.midi);
     const source = ctx.createBufferSource();
     const level = ctx.createGain();
     source.buffer = buffer;
     source.playbackRate.value = speed;
-    level.gain.value = 0.85;
+    level.gain.value = 0.85 * gain;
     source.connect(level);
     level.connect(out);
-    source.start(when);
+    source.start(when, lead);
     // A string can only sound one note: the new one cuts the old one off.
     if (ringing[note.r]) {
       ringing[note.r].level.gain.setTargetAtTime(0, when, 0.015);
@@ -4646,7 +4782,7 @@ function startPlayback(k, fromCursor) {
 
 // From the keyboard: stop, or play the section the cursor is in from the cursor's measure on.
 function togglePlayback() {
-  if (playing) { stopPlayback(); return; }
+  if (playing || waiting) { stopPlayback(); return; }
   const here = state.systems[cur.s];
   const k = songSections().findIndex(part => part.lines.includes(here));
   if (k >= 0) startPlayback(k, true);
@@ -4669,7 +4805,7 @@ function hushPreview() {
   preview = [];
 }
 
-function playColumn() {
+function playColumn(fetched) {
   stopPlayback();
   const sys = state.systems[cur.s];
   const col = sys && sys.cols[cur.c];
@@ -4687,18 +4823,19 @@ function playColumn() {
   const { ctx, out } = audioOut();
   ctx.resume();
   hushPreview();
+  if (!fetched && holdForVoice(notes.map(note => note.midi), () => playColumn(true))) return;
   const startAt = ctx.currentTime + 0.03;
   // Low string first, a few milliseconds apart, as in Play.
   notes.sort((p, q) => q.r - p.r).forEach((note, i) => {
-    const { buffer, speed } = pluckSound(note.midi);
+    const { buffer, speed, gain, lead } = noteSound(note.midi);
     const source = ctx.createBufferSource();
     const level = ctx.createGain();
     source.buffer = buffer;
     source.playbackRate.value = speed;
-    level.gain.value = 0.85;
+    level.gain.value = 0.85 * gain;
     source.connect(level);
     level.connect(out);
-    source.start(startAt + i * 0.012);
+    source.start(startAt + i * 0.012, lead);
     preview.push({ source, level });
   });
 }
@@ -5439,6 +5576,7 @@ $('tempo').addEventListener('change', e => setSound('tempo', clamp(Math.round(Nu
 $('capo').addEventListener('change', e => setCapo(clamp(Math.round(Number(e.target.value)) || 0, 0, 12)));
 $('unit').addEventListener('change', e => { setSound('unit', Number(e.target.value)); e.target.blur(); });
 $('after').addEventListener('change', e => { setAfter(e.target.value); e.target.blur(); });
+$('voice').addEventListener('change', e => { setVoice(e.target.value); e.target.blur(); });
 // The list under a section's Play button. It hands the keys back to the tab once it has been used.
 sheet.addEventListener('change', e => {
   if (!e.target.classList.contains('reps')) return;

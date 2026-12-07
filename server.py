@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tab Writer local server.
 
-Serves the editor (index.html) and reads and writes the tab files in ./tabs.
+Serves the editor (index.html) and the recorded guitar notes it plays
+(./sounds), and reads and writes the tab files in ./tabs.
 It listens on this computer only (127.0.0.1) and writes nothing outside ./tabs.
 
 This folder is also the copy of the GitHub repository that the page on the web
@@ -31,6 +32,7 @@ ROOT = Path(__file__).resolve().parent
 TABS = ROOT / "tabs"
 TRASH = TABS / ".trash"
 INDEX = TABS / "index.json"
+SOUNDS = ROOT / "sounds"
 HOST = "127.0.0.1"
 PORT = 4173
 URL = f"http://localhost:{PORT}/"
@@ -66,6 +68,14 @@ def tab_path(name):
     if path.resolve().parent != TABS.resolve():
         raise Refused(400, "That name can't be used for a tab file.")
     return path
+
+
+def sound_file(path):
+    """The bytes of a recorded note, for a path such as /sounds/FluidR3_GM/x-mp3/E2.mp3, or Refused if it is not one in ./sounds."""
+    file = (SOUNDS / urllib.parse.unquote(path[len("/sounds/"):])).resolve()
+    if file.suffix != ".mp3" or SOUNDS.resolve() not in file.parents or not file.is_file():
+        raise Refused(404, "Not found.")
+    return file.read_bytes()
 
 
 def tab_files():
@@ -174,6 +184,8 @@ class Handler(BaseHTTPRequestHandler):
             if method == "GET" and url.path in ("/", "/index.html"):
                 body = (ROOT / "index.html").read_bytes()
                 return self.reply(200, body, "text/html; charset=utf-8")
+            if method == "GET" and url.path.startswith("/sounds/"):
+                return self.reply(200, sound_file(url.path), "audio/mpeg")
             if not url.path.startswith("/api/"):
                 raise Refused(404, "Not found.")
             origin = self.headers.get("Origin")
