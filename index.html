@@ -43,7 +43,7 @@
   main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
 
   /* One row. In a narrow window the list of tabs gets shorter before anything moves to a second row. */
-  .filebar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+  .filebar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
   .filebar > button, .themebox { flex: none; }
   .brand {
     flex: none;
@@ -169,7 +169,7 @@
   .title {
     display: block;
     width: 100%;
-    margin: 0 0 18px;
+    margin: 0 0 12px;
     padding: 2px 0 6px;
     font: 600 24px/1.3 var(--mono);
     color: var(--ink);
@@ -240,7 +240,7 @@
     user-select: none;
   }
   .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
   .actions .gap { flex: 1; }
   .actions button:not(.primary) { background: var(--bg); }
 
@@ -267,9 +267,21 @@
   button.quiet { color: var(--muted); background: transparent; border-color: transparent; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+  /* The sheet's spacing is a few sizes, used everywhere:
+       --inset   from the sheet's edge to a section's box, and between two boxes
+       --edge    from a box's edge to the buttons in its left margin
+       --gutter  the left margin of a box, where the buttons stand: the edge,
+                 a button, and 16px between the buttons and the tab
+       --pad     inside a box, above its heading, below its last line and at its right
+     The text is 22px to a line, and a blank line is what separates things. */
   .sheet {
     --paper: var(--surface);   /* what the tab is drawn on, for the string names that stay put over it */
-    padding: 18px 24px 12px 64px;   /* the left margin holds each line's buttons */
+    --inset: 12px;
+    --edge: 12px;
+    --gutter: 58px;
+    --pad: 16px;
+    /* The 1px is a box's border. The left margin holds each line's buttons. */
+    padding: var(--inset) calc(var(--inset) + 1px + var(--pad)) var(--inset) calc(var(--inset) + 1px + var(--gutter));
     overflow-x: auto;
     background: var(--surface);
     border: 1px solid var(--border);
@@ -284,7 +296,7 @@
   /* The cursor is kept clear of the string names, which stay at the left edge, and of the right edge. */
   .sys .scroll { scroll-padding: 0 14px 0 calc(var(--name-w, 20px) + 22px); }
   .sys { scroll-margin: 12px 0; }
-  .sec { margin-bottom: 14px; }
+  .sec { margin-bottom: 16px; }   /* with the 6px a block keeps under its text for its buttons, a blank line */
   .sys + .sec { margin-top: 22px; }
   .part > .sys:last-child { margin-bottom: 22px; }
   .text {
@@ -397,7 +409,7 @@
   .tools {
     position: absolute;
     bottom: var(--sb, 0px);   /* beside the strings: above the scroll bar of a wide line, when it shows one */
-    left: -48px;
+    left: calc(var(--edge) - 1px - var(--gutter));   /* under the Play button, and 1px wider on each side */
     display: flex;
     flex-direction: column;
     gap: 3px;
@@ -448,24 +460,31 @@
      left: beside the heading, or beside the first line of a section with no
      name. */
   .part { position: relative; }
+  .part:not(.named) { padding-top: 10px; }   /* room for the Play button above the first line's buttons */
   .part.named {
     --paper: color-mix(in srgb, var(--ink) 3%, var(--surface));
-    margin: 0 -14px 16px -54px;
-    padding: 4px 13px 0 53px;
+    margin: 0 calc(-1px - var(--pad)) var(--inset) calc(-1px - var(--gutter));
+    padding: var(--pad) var(--pad) 0 var(--gutter);
     background: var(--paper);
     border: 1px solid var(--border);
     border-radius: 8px;
   }
-  .part.named > :last-child { margin-bottom: 12px; }
-  .part.named .playpart { top: 26px; left: 8px; }
+  .part.named > :last-child { margin-bottom: var(--pad); }
+  .part.named > .sec:last-child { margin-bottom: calc(var(--pad) - 6px); }   /* a block keeps 6px under its text */
+  /* A heading has no chords over it, so at the top of a section the empty
+     room for them is taken back, and the heading stands as far from the top
+     of its box as the last line does from the bottom. */
+  .part > section:first-of-type:has(.chart.headed) { margin-top: -22px; }
+  .part > .sec:first-of-type:has(.chart.headed).active > .line::before { top: 22px; bottom: 6px; }
+  .part.named .playpart { top: calc(var(--pad) - 4px); left: var(--edge); }   /* level with the heading, whose line is 22px */
   .playpart {
     position: absolute;
-    top: -8px;   /* clear of the first line's buttons, which stand right below it */
-    left: -45px;
+    top: 0;   /* clear of the first line's buttons, which stand right below it */
+    left: calc(var(--edge) - var(--gutter));
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     max-height: none;
     color: var(--accent-ink);
     background: var(--accent);
@@ -473,7 +492,32 @@
     border-radius: 50%;
   }
   .playpart:hover:not(:disabled) { background: var(--accent); border-color: var(--ink); }
-  .playpart svg { width: 12px; height: 12px; margin: 0; }
+  .playpart svg { width: 18px; height: 18px; margin: 0; }
+  /* How many times the section is played, under its Play button. It is a
+     list the system draws, shown as a plain ×2: faint at ×1, which is what a
+     heading with no number means. */
+  .reps {
+    position: absolute;
+    top: calc(var(--pad) + 30px);   /* 4px under the Play button */
+    left: calc(var(--edge) - 3px);
+    width: 36px;
+    height: 18px;
+    padding: 0;
+    font: 11px var(--mono);
+    text-align: center;
+    text-align-last: center;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    opacity: .7;
+  }
+  .reps:hover, .reps:focus-visible, .reps.some { color: var(--ink); border-color: var(--border); opacity: 1; }
+  .reps.some { background: var(--surface); }
+  .reps.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 
   /* A text section (a chord chart section, usually) is a block like a tab line.
      Its buttons are a row at its right, level with its first line of words,
@@ -490,7 +534,7 @@
     position: absolute;
     top: 4px;
     bottom: 0;
-    left: -12px;
+    left: -10px;   /* midway between the buttons in the margin and the text */
     width: 3px;
     border-radius: 2px;
     background: var(--accent);
@@ -546,7 +590,7 @@
   }
   .confirm .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
-  .below { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .below { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 
   /* What the plus button beside a line or a text section offers. */
   .addmenu {
@@ -623,11 +667,7 @@
   @media (max-width: 600px) {
     .filebar { flex-wrap: wrap; }
     .statusbox { flex-basis: 60px; }
-    .playpart { left: -41px; }
-    .part.named { margin: 0 -8px 14px -48px; padding: 4px 7px 0 47px; }
-    .part.named .playpart { left: 6px; }
-    .sheet { padding: 14px 14px 8px 56px; }
-    .tools { left: -44px; }
+    .sheet { --inset: 8px; --edge: 8px; --gutter: 50px; --pad: 12px; }
     .scroller .speed span { display: none; }
     .help-in { padding: 18px 18px 4px; }
   }
@@ -638,8 +678,10 @@
 
   @media print {
     :root { --bg: #fff !important; --surface: #fff !important; --ink: #000 !important; --muted: #444 !important; --rule: #888 !important; --border: #fff !important; }
-    .filebar, .notice, .controls, .playpart, .below, .addmenu, .help, .toast, .scroller, .tools, .grow, .acts, .trash { display: none !important; }
+    .filebar, .notice, .controls, .playpart, .reps, .below, .addmenu, .help, .toast, .scroller, .tools, .grow, .acts, .trash { display: none !important; }
     .part.named { margin: 0; padding: 0; background: none; border: 0; }
+    .part:not(.named) { padding-top: 0; }
+    .part > section:first-of-type:has(.chart.headed) { margin-top: 0; }
     .scroll { overflow: visible; }
     .text::placeholder, #notes::placeholder { color: transparent !important; }
     main { max-width: none; padding: 0; }
@@ -713,7 +755,8 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
   <!-- One panel for the whole tab: what it is set to in the top row (how it is
        laid out, how it sounds, how typing behaves), and what can be done to
        it in the bottom row. Play is not here: each section of the song has
-       its own Play button beside it on the sheet. -->
+       its own Play button beside it on the sheet, and under that how many
+       times it is played. -->
   <div class="controls">
     <div class="settings">
       <div class="set">
@@ -737,6 +780,12 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
         </label>
         <label class="field" title="Fret the capo is on. 0 for none. It is saved in the tab's file, so it is the same wherever the tab is opened."><span>Capo</span>
           <input id="capo" type="number" min="0" max="12" inputmode="numeric">
+        </label>
+        <label class="field" title="What Play does at the end of a section. Stop: it plays the one section. Continue: it goes on to the next section, and the one after, to the end of the tab. Either way a section is played as many times as its heading says, as in [Chorus x2]. It is saved in the tab's file."><span>After a section</span>
+          <select id="after">
+            <option value="stop">Stop</option>
+            <option value="continue">Continue</option>
+          </select>
         </label>
       </div>
       <div class="set">
@@ -866,6 +915,8 @@ try { applyTheme((JSON.parse(localStorage.getItem('tabwriter.prefs')) || {}).the
           <li>Click any text to edit it. Text above a line moves with the line.</li>
           <li>Click just above a word to add a chord. Drag a chord to move it, click it to rename it, and clear its name to remove it.</li>
           <li>A heading over tab lines, such as [Solo], starts a section, with a Play button of its own.</li>
+          <li>A number in the heading, as in [Solo x2], plays the section that many times. The ×1 under Play sets it.</li>
+          <li>With After a section set to Continue, Play goes on through the sections that follow, to the end of the tab.</li>
           <li>In a chord chart, a heading such as [Verse] starts a block. After <kbd>Esc</kbd>, a block moves and copies with the same keys as a line.</li>
           <li>Every measure keeps dashes at each end. A note typed there is added, and <kbd>|</kbd> adds a measure.</li>
           <li>Insert mode: a note typed on another goes in before it, and <kbd class="k-back">Backspace</kbd> closes the gap.</li>
@@ -921,6 +972,7 @@ const emptyDoc = step => ({
   capo: null,    // the fret the capo is on, when the file says: 0 to 12. null when it does not
   tempo: null,   // beats per minute when a section is played, when the file says: 30 to 300. null when it does not
   unit: null,    // how many beats a step lasts when a section is played, when the file says: 1, 0.5 or 0.25. null when it does not
+  after: null,   // what Play does at the end of a section, when the file says: 'stop' or 'continue'. null when it does not
   scroll: null,  // how fast Auto-scroll goes for this tab, when the file says: 1 to 20. null when it does not
   notes: '',     // free text below everything else
   below: [],     // text sections after the last tab line: each is { text }
@@ -1064,6 +1116,7 @@ function splitRegion(lines, aboveLine) {
      Capo: 2
      Tempo: 120
      Step length: 1/2 beat
+     After a section: continue
      Spacing: 1
      Scroll speed: 12
 
@@ -1083,6 +1136,13 @@ function splitRegion(lines, aboveLine) {
    before there were any, is played at the tempo this browser remembers for
    it, as it always was.
 
+   The after a section line is what the After a section box shows: whether
+   Play stops at the end of a section or continues with the next one, to the
+   end of the tab. Stopping is what Play does with no such line, so the box
+   only writes the line for continue. How many times a section is played is
+   not up here. It is in the section's own heading, as in [Chorus x2]: see
+   headingSaid().
+
    The spacing line is what the Spacing box shows, the number of dashes
    between one note and the next. A tab with tab lines always has it, so the
    page does not have to work the spacing out from the tab lines, which it
@@ -1093,6 +1153,7 @@ const TEMPO_LINE = /^tempo:[ \t]*(\d{1,3})(?:[ \t]*bpm)?[ \t]*$/i;
 const UNIT_LINE = /^step length:[ \t]*(1|1\/2|½|1\/4|¼)(?:[ \t]*beats?)?[ \t]*$/i;
 const UNIT_SAID = { '1': 1, '1/2': 0.5, '½': 0.5, '1/4': 0.25, '¼': 0.25 };
 const UNIT_NAMES = { 1: '1 beat', 0.5: '1/2 beat', 0.25: '1/4 beat' };
+const AFTER_LINE = /^after a section:[ \t]*(stop|continue)[ \t]*$/i;
 const SPACING_LINE = /^spacing:[ \t]*(\d{1,2})[ \t]*$/i;
 const SCROLL_LINE = /^scroll speed:[ \t]*(\d{1,2})[ \t]*$/i;
 const TUNING_LINE = /^tuning:[ \t]*(\S.*?)[ \t]*$/i;
@@ -1115,6 +1176,8 @@ function settingSaid(line) {
   if (tempo) return ['tempo', clamp(Number(tempo[1]), 30, 300)];
   const unit = UNIT_LINE.exec(line);
   if (unit) return ['unit', UNIT_SAID[unit[1]]];
+  const after = AFTER_LINE.exec(line);
+  if (after) return ['after', after[1].toLowerCase()];
   const spacing = SPACING_LINE.exec(line);
   if (spacing) return ['step', clamp(Number(spacing[1]) + 1, 1, 16)];   // a step is one more than the spacing
   const scroll = SCROLL_LINE.exec(line);
@@ -1159,6 +1222,7 @@ function toText(doc = state, bare = false) {
     if (Number.isInteger(doc.capo)) out.push(`Capo: ${doc.capo}`);
     if (Number.isInteger(doc.tempo)) out.push(`Tempo: ${doc.tempo}`);
     if (doc.unit === 0.5 || doc.unit === 0.25) out.push(`Step length: ${UNIT_NAMES[doc.unit]}`);
+    if (doc.after) out.push(`After a section: ${doc.after}`);
     if (doc.systems.length) out.push(`Spacing: ${doc.step - 1}`);
     if (Number.isInteger(doc.scroll)) out.push(`Scroll speed: ${doc.scroll}`);
     if (out.length) out.push('');
@@ -1278,10 +1342,10 @@ function setSequence(seq) {
 // tab lines, and any text or chord chart that comes after them. The headings
 // inside a chord chart ([Verse], [Chorus]) have no tab lines of their own, so
 // they start nothing, and a whole chart stays in one section. What comes
-// before the first section is one too, with no name. Play works on one
-// section at a time. Each is { at, name, items, lines }: the
-// text section or tab line it starts at, its name (null for none), everything
-// in it as sequence() gives it, and its tab lines.
+// before the first section is one too, with no name. Play starts at a
+// section. Each is { at, name, times, items, lines }: the text section or tab
+// line it starts at, its name (null for none), how many times it is played,
+// everything in it as sequence() gives it, and its tab lines.
 function songSections(doc = state) {
   const seq = sequence(doc);
   const heads = seq.map(item => (item.sec ? item.sec.text : item.sys.label).split('\n').find(line => SECTION.test(line)));
@@ -1294,13 +1358,64 @@ function songSections(doc = state) {
       for (let k = q + 1; !owns && k < seq.length && !heads[k]; k++) owns = Boolean(seq[k].sys);
     }
     if (owns || !part) {
-      part = { at: item.sec || item.sys, name: owns ? heads[q].trim().slice(1, -1).trim() : null, items: [], lines: [] };
+      const said = owns ? headingSaid(heads[q]) : { name: null, times: 1 };
+      part = { at: item.sec || item.sys, name: said.name, times: said.times, items: [], lines: [] };
       out.push(part);
     }
     part.items.push(item);
     if (item.sys) part.lines.push(item.sys);
   });
   return out;
+}
+
+/* How many times a section is played is written in its heading, the way it
+   is written on tabs anyway: a number with an x, standing on its own.
+
+     [Chorus x2]     [Chorus 2x]     [2x Chorus]     [Chorus (x2)]     [Chorus ×2]
+
+   The rest of the heading is the section's name. A heading with no such mark
+   is played once. The mark is part of the heading's text, like everything
+   else on the page, so it can be typed there, and the ×1 under a section's
+   Play button writes it: it changes the number of a mark that is there, in
+   whatever way it is written, adds " x2" to the end of a heading with none,
+   and takes the mark out for once. A section with no heading has nowhere to
+   say it, and is played once. */
+const REPEAT = /(^|[\s,(])(?:[x×](\d{1,2})|(\d{1,2})[x×])(?=$|[\s,):])/i;
+
+// What a heading line says: { name, times }, and with a mark in it also
+// { mark, tag }, where the mark starts in the text between the brackets and
+// how it is written there.
+function headingSaid(line) {
+  const inside = line.slice(line.indexOf('[') + 1, line.lastIndexOf(']'));
+  const m = REPEAT.exec(inside);
+  const times = m ? Number(m[2] || m[3]) : 0;
+  if (times >= 1) {
+    let before = inside.slice(0, m.index + m[1].length);
+    let after = inside.slice(m.index + m[0].length);
+    if (before.endsWith('(') && after.startsWith(')')) { before = before.slice(0, -1); after = after.slice(1); }
+    before = before.trimEnd();
+    after = after.trimStart();
+    if (!before) after = after.replace(/^[,:]\s*/, '');
+    if (!after) before = before.replace(/,$/, '').trimEnd();
+    const name = (before && after && !/^[,:)]/.test(after) ? `${before} ${after}` : before + after).trim();
+    // A heading that is nothing but the mark is a section called that.
+    if (name) return { name, times, mark: m.index + m[1].length, tag: m[0].slice(m[1].length) };
+  }
+  return { name: inside.trim(), times: 1 };
+}
+
+// A heading line saying a new number of times.
+function headingTimes(line, times) {
+  const open = line.indexOf('[') + 1;
+  const close = line.lastIndexOf(']');
+  const inside = line.slice(open, close);
+  const said = headingSaid(line);
+  if (said.times === times) return line;
+  let next;
+  if (said.tag && times > 1) next = inside.slice(0, said.mark) + said.tag.replace(/\d+/, times) + inside.slice(said.mark + said.tag.length);
+  else if (said.tag) next = /^\s*/.exec(inside)[0] + said.name + /\s*$/.exec(inside)[0];
+  else next = inside.replace(/\s*$/, tail => ` x${times}${tail}`);
+  return line.slice(0, open) + next + line.slice(close);
 }
 
 // Every text on the page that is not tab.
@@ -1395,6 +1510,7 @@ function fromText(text) {
   if ('tempo' in said) doc.tempo = said.tempo;
   if ('unit' in said) doc.unit = said.unit;
   else if ('tempo' in said) doc.unit = 1;
+  if ('after' in said) doc.after = said.after;
   if ('scroll' in said) doc.scroll = said.scroll;
   let told = said.tuning || null;   // the tuning line's names, low string first
   let strings = 0;   // how many strings a tab line has: from the tuning line, or else from the first block of tab lines found
@@ -1830,6 +1946,7 @@ function fromExport(text) {
   let end = 4;   // where the heading stops: after the capo, or after the tempo and step length that follow it
   if (TEMPO_LINE.test(lines[end] || '')) end++;
   if (UNIT_LINE.test(lines[end] || '')) end++;
+  if (AFTER_LINE.test(lines[end] || '')) end++;
   if (SPACING_LINE.test(lines[end] || '')) end++;
   if (SCROLL_LINE.test(lines[end] || '')) end++;
   if ((lines[end] || '').trim()) return text;
@@ -2161,6 +2278,8 @@ function chartEditor(write, name) {
     words.style.minWidth = (widest + 6) + 'ch';
   };
   const paint = () => {
+    // A chart that starts with a heading, with no chord over it, has nothing in the room above its first line.
+    root.classList.toggle('headed', lines.length > 0 && isHead(0) && !lines[0].chords.length);
     lanes.querySelectorAll('.chd').forEach(chip => chip.remove());
     lines.forEach((line, i) => {
       for (const chord of placeChords(line.chords)) {
@@ -2548,7 +2667,10 @@ function build() {
       into.setAttribute('role', 'group');
       into.setAttribute('aria-label', `Section: ${part.name}`);
     }
-    if (part.lines.length) into.innerHTML = `<button type="button" class="tool playpart" data-part="${k}"></button>`;
+    if (part.lines.length) {
+      into.innerHTML = `<button type="button" class="tool playpart" data-part="${k}"></button>` +
+        (part.name !== null ? `<select class="reps" data-part="${k}" aria-label="Times this section is played"></select>` : '');
+    }
     sheet.append(into);
     for (const item of part.items) {
       if (item.sec) builtSecs.push(buildSection(item.sec, q, q === 0, q === count - 1));
@@ -2769,11 +2891,12 @@ function adoptText() {
   // A capo line typed at the very top of the page is the setting now. So is a
   // tuning line typed there, on a page with no tab lines for it to change.
   const retuned = !state.systems.length && fresh.tuning.join(' ') !== state.tuning.join(' ');
-  // The same goes for a tempo or a step length line.
-  if (fresh.capo !== state.capo || fresh.tempo !== state.tempo || fresh.unit !== state.unit || fresh.scroll !== state.scroll || retuned) {
+  // The same goes for a tempo, a step length or an after a section line.
+  if (fresh.capo !== state.capo || fresh.tempo !== state.tempo || fresh.unit !== state.unit || fresh.after !== state.after || fresh.scroll !== state.scroll || retuned) {
     state.capo = fresh.capo;
     state.tempo = fresh.tempo;
     state.unit = fresh.unit;
+    state.after = fresh.after;
     state.scroll = fresh.scroll;
     if (retuned) state.tuning = fresh.tuning;
     syncControls();
@@ -2995,6 +3118,7 @@ function render() {
     const parts = songSections();
     if (boxes.length === parts.length) parts.forEach((part, k) => { if (part.name !== null && boxes[k].matches('.named')) boxes[k].setAttribute('aria-label', `Section: ${part.name}`); });
   }
+  showRepeats();
   for (const b of builtSecs) {
     if (!b.chart) setText(b.plain, b.sec.text);
     else if (b.chart.shown() !== b.sec.text) b.chart.load(b.sec.text);
@@ -3052,6 +3176,7 @@ function syncControls() {
   set($('tempo'), sound.tempo);
   set($('capo'), sound.capo);
   $('unit').value = String(sound.unit);
+  $('after').value = sound.chain ? 'continue' : 'stop';
   showScroll();
 }
 
@@ -4142,6 +4267,7 @@ function playSettings() {
     tempo: clamp(Math.round(Number(Number.isInteger(state.tempo) ? state.tempo : saved.tempo)) || 100, 30, 300),
     unit: units.includes(state.unit) ? state.unit : units.includes(Number(saved.unit)) ? Number(saved.unit) : 1,
     capo: Number.isInteger(state.capo) ? clamp(state.capo, 0, 12) : 0,
+    chain: state.after === 'continue',   // whether Play goes on to the next section at the end of one
   };
 }
 
@@ -4169,6 +4295,62 @@ function setSound(key, value) {
   }
   syncControls();
   commit(false);
+}
+
+// The After a section box. It is kept in the tab's file like the tempo.
+// Stopping is what Play does anyway, so only continue is a line in the file.
+function setAfter(value) {
+  const chain = value === 'continue';
+  if (chain !== playSettings().chain) {
+    snapshot();
+    state.after = chain ? 'continue' : null;
+  }
+  syncControls();
+  commit(false);
+  showPlayButtons();   // which say what Play does
+}
+
+// The list under a section's Play button: how many times the section is
+// played. It is written in the section's heading, and changing it can be
+// undone like any other change.
+function setRepeat(k, times) {
+  const part = songSections()[k];
+  if (!part || part.name === null) return;
+  const key = part.at.cols ? 'label' : 'text';   // the heading is a tab line's own text, or a text section above it
+  const lines = part.at[key].split('\n');
+  const i = lines.findIndex(line => SECTION.test(line));
+  const next = i < 0 ? null : headingTimes(lines[i], times);
+  if (next !== null && next !== lines[i]) {
+    snapshot();
+    lines[i] = next;
+    part.at[key] = lines.join('\n');
+  }
+  commit(false);
+}
+
+// What each of those lists shows: the number its section's heading gives.
+// While the section is being played more than once, it says which time
+// through this is, as in 2/3.
+function showRepeats() {
+  const boxes = sheet.querySelectorAll('.reps');
+  if (!boxes.length) return;
+  const parts = songSections();
+  for (const box of boxes) {
+    const k = Number(box.dataset.part);
+    const part = parts[k];
+    if (!part || document.activeElement === box) continue;
+    const on = Boolean(playing) && playing.part === k && playing.of > 1;
+    const most = Math.max(8, part.times);
+    const shown = `${part.times} ${most} ${on ? `${playing.pass}/${playing.of}` : ''}`;
+    if (box.dataset.shown === shown) continue;
+    box.dataset.shown = shown;
+    box.textContent = '';
+    for (let n = 1; n <= most; n++) box.append(new Option(on && n === part.times ? `${playing.pass}/${playing.of}` : `×${n}`, n));
+    box.value = String(part.times);
+    box.classList.toggle('some', part.times > 1);
+    box.classList.toggle('on', on);
+    box.title = `This section is played ${part.times === 1 ? 'once' : `${part.times} times`}. The number is written in its heading, as in [${part.name} x2].`;
+  }
 }
 
 // A setting that each browser keeps for a tab on its own, and that is not in the tab's file.
@@ -4315,18 +4497,19 @@ function pluckSound(midi) {
   return sound;
 }
 
-const PLAY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z" fill="currentColor"/></svg>';
-const STOP_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1.5" fill="currentColor"/></svg>';
+const PLAY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.5 3.2v9.6L13 8z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';   // its weight is in the middle of the circle, so it looks centred
+const STOP_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg>';
 
 // Every section of the song that has tab lines has its own Play button, in
 // the margin beside its heading (or beside its first line, for what comes
 // before the first heading). The one that is playing shows Stop.
 function showPlayButtons() {
+  const { chain } = playSettings();
   for (const btn of sheet.querySelectorAll('.playpart')) {
     const on = Boolean(playing) && playing.part === Number(btn.dataset.part);
     btn.innerHTML = on ? STOP_ICON : PLAY_ICON;
     btn.classList.toggle('on', on);
-    btn.title = on ? 'Stop' : `Play this section from its start. ${keys('Ctrl Enter')} plays from the cursor instead.`;
+    btn.title = on ? 'Stop' : `Play ${chain ? 'from the start of this section to the end of the tab' : 'this section from its start'}. ${keys('Ctrl Enter')} plays from the cursor instead.`;
     btn.setAttribute('aria-label', on ? 'Stop playing' : 'Play this section');
   }}
 
@@ -4356,12 +4539,18 @@ function followPlayback() {
     stopPlayback(true);
     return;
   }
-  const at = (now - playing.startAt) / playing.stepSeconds + playing.from;
+  const at = (now - playing.startAt) / playing.stepSeconds;
   let i = playing.index;
   while (i + 1 < playing.stops.length && playing.stops[i + 1].t <= at + 1e-6) i++;
   if (i !== playing.index) {
     playing.index = i;
     const stop = playing.stops[i];
+    // Another time through the section, or the next section: its button is the one that shows Stop now.
+    const run = playing.runs[stop.run];
+    if (run.part !== playing.part || run.pass !== playing.pass) {
+      Object.assign(playing, run);
+      showPlayButtons();
+    }
     const movedLine = !playAt || playAt.s !== stop.s;
     playAt = { s: stop.s, c: stop.c };
     render();
@@ -4370,22 +4559,43 @@ function followPlayback() {
   playing.frame = requestAnimationFrame(followPlayback);
 }
 
-// Play section k of the song and stop at its end: from its first measure, or
-// (fromCursor) from the measure the cursor is in.
+// Play from section k of the song: from its first measure, or (fromCursor)
+// from the measure the cursor is in. The section is played as many times as
+// its heading says. Then Play stops, or, when the tab is set to continue
+// after a section, goes on through every section after it the same way, to
+// the end of the tab. A section with no notes in it is passed over.
 function startPlayback(k, fromCursor) {
   stopPlayback();
   hushPreview();
-  const part = songSections()[k];
-  if (!part || !part.lines.length) return;
-  const { tempo, unit, capo } = playSettings();
-  const plan = buildPlayback(capo, part.lines);
-  // From the cursor: the measure it is in, or the next one that has any time in it.
-  const here = fromCursor ? plan.measures.find(m => m.s > cur.s || (m.s === cur.s && m.b > cur.c)) : null;
-  const from = here ? here.t : 0;
-  const notes = plan.notes.filter(note => note.t >= from);
-  if (!notes.length) {
-    say(plan.notes.length ? 'Nothing after the cursor in this section' : 'No notes to play in this section');
-    return;
+  const parts = songSections();
+  if (!parts[k] || !parts[k].lines.length) return;
+  const { tempo, unit, capo, chain } = playSettings();
+  // Everything that will be played, laid end to end in steps from the start.
+  // runs are the times through a section, in order, each { part, pass, of }:
+  // the section, and which time through it this is of how many.
+  const runs = [];
+  const notes = [];
+  const stops = [];
+  let length = 0;
+  for (let p = k; p < parts.length && (p === k || chain); p++) {
+    if (!parts[p].lines.length) continue;
+    const plan = buildPlayback(capo, parts[p].lines);
+    // From the cursor: the measure it is in, or the next one that has any time in it.
+    const here = p === k && fromCursor ? plan.measures.find(m => m.s > cur.s || (m.s === cur.s && m.b > cur.c)) : null;
+    let from = here ? here.t : 0;
+    if (!plan.notes.some(note => note.t >= from)) {
+      if (p > k) continue;
+      say(plan.notes.length ? 'Nothing after the cursor in this section' : 'No notes to play in this section');
+      return;
+    }
+    for (let pass = 1; pass <= parts[p].times; pass++) {
+      const run = runs.push({ part: p, pass, of: parts[p].times }) - 1;
+      const shift = length - from;
+      for (const note of plan.notes) if (note.t >= from) notes.push({ ...note, t: note.t + shift });
+      for (const stop of plan.stops) if (stop.t >= from) stops.push({ ...stop, t: stop.t + shift, run });
+      length += plan.length - from;
+      from = 0;   // only the first time through starts at the cursor
+    }
   }
   const { ctx, out } = audioOut();
   ctx.resume();
@@ -4400,7 +4610,7 @@ function startPlayback(k, fromCursor) {
   for (const note of notes) {
     together = note.t === chordTime ? together + 1 : 0;
     chordTime = note.t;
-    const when = startAt + (note.t - from) * stepSeconds + together * 0.012;
+    const when = startAt + note.t * stepSeconds + together * 0.012;
     const { buffer, speed } = pluckSound(note.midi);
     const source = ctx.createBufferSource();
     const level = ctx.createGain();
@@ -4422,13 +4632,13 @@ function startPlayback(k, fromCursor) {
     clock: () => ctx.currentTime,
     startAt,
     stepSeconds,
-    from,
-    endAt: startAt + (plan.length - from) * stepSeconds,
-    stops: plan.stops.filter(stop => stop.t >= from),
+    endAt: startAt + length * stepSeconds,
+    stops,
     index: -1,
     sources,
     frame: 0,
-    part: k,
+    runs,
+    ...runs[0],   // part, pass, of: where the marker is now
   };
   showPlayButtons();
   followPlayback();
@@ -4627,6 +4837,7 @@ function exportText() {
     // The tempo and the step length, as the file has them: nothing for a tab whose tempo was never set.
     ...(Number.isInteger(state.tempo) ? [`Tempo: ${state.tempo}`] : []),
     ...(state.unit === 0.5 || state.unit === 0.25 ? [`Step length: ${UNIT_NAMES[state.unit]}`] : []),
+    ...(state.after ? [`After a section: ${state.after}`] : []),
     // And the spacing and the scroll speed, so that a copy that is uploaded again is the same tab.
     ...(state.systems.length ? [`Spacing: ${state.step - 1}`] : []),
     ...(Number.isInteger(state.scroll) ? [`Scroll speed: ${state.scroll}`] : []),
@@ -5227,6 +5438,15 @@ const onClick = (id, fn) => $(id).addEventListener('click', e => { fn(e.currentT
 $('tempo').addEventListener('change', e => setSound('tempo', clamp(Math.round(Number(e.target.value)) || playSettings().tempo, 30, 300)));
 $('capo').addEventListener('change', e => setCapo(clamp(Math.round(Number(e.target.value)) || 0, 0, 12)));
 $('unit').addEventListener('change', e => { setSound('unit', Number(e.target.value)); e.target.blur(); });
+$('after').addEventListener('change', e => { setAfter(e.target.value); e.target.blur(); });
+// The list under a section's Play button. It hands the keys back to the tab once it has been used.
+sheet.addEventListener('change', e => {
+  if (!e.target.classList.contains('reps')) return;
+  const k = Number(e.target.dataset.part);
+  const times = Number(e.target.value);
+  e.target.blur();
+  setRepeat(k, times);
+});
 onClick('scroll-go', toggleScroll);
 // The speed changes as the slider is dragged, so the page shows what it does.
 // Letting go of it, Enter and Escape hand the keys back to the tab.

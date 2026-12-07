@@ -1,9 +1,26 @@
 Tuning: E A D G B e
 Capo: 1
 Tempo: 155
+After a section: continue
 Spacing: 1
 
-[Main figure] 
+[2x main figure, no words]
+
+[4x main figure]
+  Cm6       Em/A  Cm(maj9)  Asus2
+I swallow it all       
+          Cm6        Em/A   Cm(maj9) Asus2
+while the blood is still warm
+
+[4x middle figure]
+  Cm6       G5    Em7   D6
+I swallow it all
+          Cm6        G5     Em(maj7)  Dsus4
+while the blood is still warm
+
+[Outro, no words]
+
+[Main figure 6x] 
 
   Cm6         Em/A        Cm(maj9)    Asus2
 e|-----------|-----------|-----------|--------0--|
@@ -13,7 +30,7 @@ D|----1------|----2------|----1------|----2------|
 A|--3--------|--0--------|--3--------|--0--------|
 E|-----------|-----------|-----------|-----------|
 
-[Middle figure]
+[Middle figure 2x]
 
   Cm6         G5          Em7         D6
 e|-----------|-----------|-----------|-----------|
@@ -32,7 +49,7 @@ A|--3--------|-----------|-----------|-----------|
 E|-----------|--3-----2--|--0--------|-----------|
 
 
-[Ending]
+[Outro]
 
   Cm6         Em/A        Cm(maj9)    Asus2
 e|-----------|------7-0--|-----------|------7-0--|
@@ -62,20 +79,3 @@ G|-----------|-----------|-----------|-----------|
 D|-----------|-----------|-----------|-----------|
 A|----6------|----7------|----6------|----7---7--|
 E|--8--------|--5--------|--8--------|--5--------|
-
-
-[2x main, no words]
-
-[2x main]
-  Cm6       Em/A  Cm(maj9)  Asus2
-I swallow it all       
-          Cm6        Em/A   Cm(maj9) Asus2
-while the blood is still warm
-
-[2x middle ]
-  Cm6       G5    Em7   D6
-I swallow it all
-          Cm6        G5     Em(maj7)  Dsus4
-while the blood is still warm
-
-[Ending, no words]
